@@ -1979,7 +1979,7 @@ var TRAINER_SETS_SV = {
 },
 "Altaria": {
   "Lvl 100 kidd0 (VR Singles)": {
-    "slot": 0, "level": 100, "ability": "Natural Cure", "item": "Altarianite", "nature": "Jolly",
+    "slot": 1, "level": 100, "ability": "Natural Cure", "item": "Altarianite", "nature": "Jolly",
     "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
     "evs": {"hp":40,"at":252,"df":0,"sa":0,"sd":0,"sp":216},
     "moves": ["Frustration", "Dragon Dance", "Earthquake", "Sing"]
@@ -1987,7 +1987,7 @@ var TRAINER_SETS_SV = {
 },
 "Altaria-Mega": {
   "Lvl 100 kidd0 (VR Singles)": {
-    "slot": 1, "level": 100, "ability": "Pixilate", "item": "Altarianite", "nature": "Jolly",
+    "slot": 2, "level": 100, "ability": "Pixilate", "item": "Altarianite", "nature": "Jolly",
     "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
     "evs": {"hp":40,"at":252,"df":0,"sa":0,"sd":0,"sp":216},
     "moves": ["Frustration", "Dragon Dance", "Earthquake", "Sing"]
@@ -1995,7 +1995,7 @@ var TRAINER_SETS_SV = {
 },
 "Glimmora": {
   "Lvl 100 kidd0 (VR Singles)": {
-    "slot": 2, "level": 100, "ability": "Toxic Debris", "item": "Power Herb", "nature": "Timid",
+    "slot": 3, "level": 100, "ability": "Toxic Debris", "item": "Power Herb", "nature": "Timid",
     "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
     "evs": {"hp":0,"at":0,"df":0,"sa":252,"sd":0,"sp":252},
     "moves": ["Meteor Beam", "Sludge Bomb", "Earth Power", "Mortal Spin"]
@@ -2003,7 +2003,7 @@ var TRAINER_SETS_SV = {
 },
 "Iron Crown": {
   "Lvl 100 kidd0 (VR Singles)": {
-    "slot": 3, "level": 100, "ability": "Quark Drive", "item": "Booster Energy", "nature": "Timid",
+    "slot": 4, "level": 100, "ability": "Quark Drive", "item": "Booster Energy", "nature": "Timid",
     "ivs": {"hp":31,"at":20,"df":31,"sa":31,"sd":31,"sp":31},
     "evs": {"hp":84,"at":0,"df":0,"sa":172,"sd":0,"sp":252},
     "moves": ["Calm Mind", "Stored Power", "Iron Defense", "Focus Blast"]
@@ -2011,7 +2011,7 @@ var TRAINER_SETS_SV = {
 },
 "Emboar": {
   "Lvl 100 kidd0 (VR Singles)": {
-    "slot": 4, "level": 100, "ability": "Moxie", "item": "Leftovers", "nature": "Impish",
+    "slot": 5, "level": 100, "ability": "Moxie", "item": "Leftovers", "nature": "Impish",
     "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
     "evs": {"hp":236,"at":68,"df":204,"sa":0,"sd":0,"sp":0},
     "moves": ["Bulk Up", "Flame Charge", "Close Combat", "Thunder Punch"]
@@ -2019,7 +2019,7 @@ var TRAINER_SETS_SV = {
 },
 "Landorus-Therian#4": {
   "Lvl 100 kidd0 (VR Singles)": {
-    "slot": 5, "level": 100, "ability": "Intimidate", "item": "Rocky Helmet", "nature": "Jolly",
+    "slot": 1, "level": 100, "ability": "Intimidate", "item": "Rocky Helmet", "nature": "Jolly",
     "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
     "evs": {"hp":248,"at":0,"df":8,"sa":0,"sd":0,"sp":252},
     "moves": ["Stealth Rock", "U-turn", "Earthquake", "Taunt"]
