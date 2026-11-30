@@ -124,6 +124,15 @@ export function calculateSMSSSV(
     move.category = attacker.stats.atk > attacker.stats.spa ? 'Physical' : 'Special';
   }
 
+  // RC change: Dragon Hammer becomes Special if the user's Sp. Atk is greater than its Attack,
+  // counting stat changes. attacker.stats only gets its boosts applied later in this function,
+  // so apply them here explicitly.
+  if (move.named('Dragon Hammer')) {
+    const atk = getModifiedStat(attacker.rawStats.atk, attacker.boosts.atk);
+    const spa = getModifiedStat(attacker.rawStats.spa, attacker.boosts.spa);
+    move.category = spa > atk ? 'Special' : 'Physical';
+  }
+
   const result = new Result(gen, attacker, defender, move, field, 0, desc);
 
   if (move.category === 'Status' && !move.named('Nature Power')) {
