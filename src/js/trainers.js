@@ -1201,6 +1201,126 @@ var TRAINER_SETS_SV = {
       "moves": ["Outrage", "Thousand Arrows", "Dragon Dance", "Substitute"]
     }
   },
+     "Landorus-Therian#2": {
+    "Lvl 100 Nacho (VR Singles)": {
+      "slot": 0, "level": 100, "ability": "Intimidate", "item": "Focus Sash", "nature": "Jolly",
+      "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
+      "evs": {"hp":0,"at":252,"df":0,"sa":0,"sd":4,"sp":252},
+      "moves": ["Stealth Rock", "Taunt", "Earthquake", "Explosion"]
+    }
+  },
+    "Salamence#2": {
+    "Lvl 100 Nacho (VR Singles)": {
+      "slot": 1, "level": 100, "ability": "Intimidate", "item": "Salamencite", "nature": "Jolly",
+      "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
+      "evs": {"hp":0,"at":252,"df":0,"sa":0,"sd":4,"sp":252},
+      "moves": ["Dragon Dance", "Return", "Roost", "Earthquake"]
+    }
+  },
+  "Salamence-Mega#2": {
+    "Lvl 100 Nacho (VR Singles)": {
+      "slot": 2, "level": 100, "ability": "Aerilate", "item": "Salamencite", "nature": "Jolly",
+      "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
+      "evs": {"hp":0,"at":252,"df":0,"sa":0,"sd":4,"sp":252},
+      "moves": ["Dragon Dance", "Return", "Roost", "Earthquake"]
+    }
+  },
+  "Shaymin-Sky": {
+    "Lvl 100 Nacho (VR Singles)": {
+      "slot": 3, "level": 100, "ability": "Serene Grace", "item": "Focus Sash", "nature": "Timid",
+      "ivs": {"hp":31,"at":0,"df":31,"sa":31,"sd":31,"sp":31},
+      "evs": {"hp":0,"at":0,"df":0,"sa":252,"sd":4,"sp":252},
+      "moves": ["Seed Flare", "Air Slash", "Earth Power", "Hidden Power Ice"]
+    }
+  },
+  "Yveltal": {
+    "Lvl 100 Nacho (VR Singles)": {
+      "slot": 4, "level": 100, "ability": "Dark Aura", "item": "Life Orb", "nature": "Hasty",
+      "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
+      "evs": {"hp":0,"at":4,"df":0,"sa":252,"sd":0,"sp":252},
+      "moves": ["Oblivion Wing", "Dark Pulse", "Sucker Punch", "Focus Blast"]
+    }
+  },
+  "Archeops#2": {
+    "Lvl 100 Nacho (VR Singles)": {
+      "slot": 5, "level": 100, "ability": "Adrenaline", "item": "Flying Gem", "nature": "Jolly",
+      "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
+      "evs": {"hp":0,"at":252,"df":0,"sa":0,"sd":4,"sp":252},
+      "moves": ["Acrobatics", "Head Smash", "Endeavor", "Earthquake"]
+    }
+  },
+  "Tornadus-Therian": {
+    "Lvl 100 Nacho (VR Singles)": {
+      "slot": 6, "level": 100, "ability": "Regenerator", "item": "Flyinium Z", "nature": "Timid",
+      "ivs": {"hp":31,"at":0,"df":31,"sa":31,"sd":31,"sp":31},
+      "evs": {"hp":0,"at":0,"df":0,"sa":252,"sd":4,"sp":252},
+      "moves": ["Nasty Plot", "Hurricane", "Focus Blast", "Heat Wave"]
+    }
+  },
+      "Excadrill#2": {
+    "Lvl 100 Doodle (VR Singles)": {
+      "slot": 0, "level": 100, "ability": "Mold Breaker", "item": "Focus Sash", "nature": "Jolly",
+      "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
+      "evs": {"hp":0,"at":252,"df":0,"sa":0,"sd":4,"sp":252},
+      "moves": ["Stealth Rock", "Rapid Spin", "Earthquake", "Poison Jab"]
+    }
+  },
+  "Archaludon": {
+    "Lvl 100 Doodle (VR Singles)": {
+      "slot": 1, "level": 100, "ability": "Stamina", "item": "Assault Vest", "nature": "Modest",
+      "ivs": {"hp":31,"at":0,"df":31,"sa":31,"sd":31,"sp":31},
+      "evs": {"hp":188,"at":0,"df":0,"sa":252,"sd":0,"sp":68},
+      "moves": ["Draco Meteor", "Electro Shot", "Flash Cannon", "Body Press"]
+    }
+  },
+  "Pelipper#3": {
+    "Lvl 100 Doodle (VR Singles)": {
+      "slot": 2, "level": 100, "ability": "Drizzle", "item": "Damp Rock", "nature": "Relaxed",
+      "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":0},
+      "evs": {"hp":248,"at":0,"df":252,"sa":0,"sd":8,"sp":0},
+      "moves": ["Scald", "Hurricane", "U-turn", "Roost"]
+    }
+  },
+  "Zapdos#2": {
+    "Lvl 100 Doodle (VR Singles)": {
+      "slot": 3, "level": 100, "ability": "Static", "item": "Heavy-Duty Boots", "nature": "Timid",
+      "ivs": {"hp":31,"at":0,"df":31,"sa":31,"sd":31,"sp":31},
+      "evs": {"hp":0,"at":0,"df":4,"sa":252,"sd":0,"sp":252},
+      "moves": ["Hurricane", "Thunder", "Weather Ball", "Roost"]
+    }
+  },
+    "Swampert#3": {
+    "Lvl 100 Doodle (VR Singles)": {
+      "slot": 4, "level": 100, "ability": "Swift Swim", "item": "Swampertite", "nature": "Adamant",
+      "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
+      "evs": {"hp":0,"at":252,"df":0,"sa":0,"sd":4,"sp":252},
+      "moves": ["Flip Turn", "Mega Kick", "Liquidation", "Earthquake"]
+    }
+  },
+  "Swampert-Mega#2": {
+    "Lvl 100 Doodle (VR Singles)": {
+      "slot": 5, "level": 100, "ability": "Swift Swim", "item": "Swampertite", "nature": "Adamant",
+      "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
+      "evs": {"hp":0,"at":252,"df":0,"sa":0,"sd":4,"sp":252},
+      "moves": ["Flip Turn", "Mega Kick", "Liquidation", "Earthquake"]
+    }
+  },
+  "Greninja": {
+    "Lvl 100 Doodle (VR Singles)": {
+      "slot": 6, "level": 100, "ability": "Battle Bond", "item": "Waterium Z", "nature": "Timid",
+      "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
+      "evs": {"hp":0,"at":0,"df":0,"sa":252,"sd":4,"sp":252},
+      "moves": ["Hydro Pump", "Dark Pulse", "Ice Beam", "Water Shuriken"]
+    }
+  },
+  "Greninja-Ash": {
+    "Lvl 100 Doodle (VR Singles)": {
+      "slot": 7, "level": 100, "ability": "Battle Bond", "item": "Waterium Z", "nature": "Timid",
+      "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
+      "evs": {"hp":0,"at":0,"df":0,"sa":252,"sd":4,"sp":252},
+      "moves": ["Hydro Pump", "Dark Pulse", "Ice Beam", "Water Shuriken"]
+    }
+  },
     "Kabutops": {
     "Lvl 100 Elmo (VR Singles)": {
       "slot": 0, "level": 100, "ability": "Anger Shell", "item": "Focus Sash", "nature": "Jolly",
@@ -1257,62 +1377,118 @@ var TRAINER_SETS_SV = {
       "moves": ["Nasty Plot", "Shadow Ball", "Hidden Power Fighting", "Will-O-Wisp"]
     }
   },
-   "Landorus-Therian#2": {
-    "Lvl 100 Nacho (VR Singles)": {
-      "slot": 0, "level": 100, "ability": "Intimidate", "item": "Focus Sash", "nature": "Jolly",
-      "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
-      "evs": {"hp":0,"at":252,"df":0,"sa":0,"sd":4,"sp":252},
-      "moves": ["Stealth Rock", "Taunt", "Earthquake", "Explosion"]
-    }
-  },
-    "Salamence#2": {
-    "Lvl 100 Nacho (VR Singles)": {
-      "slot": 1, "level": 100, "ability": "Intimidate", "item": "Salamencite", "nature": "Jolly",
-      "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
-      "evs": {"hp":0,"at":252,"df":0,"sa":0,"sd":4,"sp":252},
-      "moves": ["Dragon Dance", "Return", "Roost", "Earthquake"]
-    }
-  },
-  "Salamence-Mega#2": {
-    "Lvl 100 Nacho (VR Singles)": {
-      "slot": 2, "level": 100, "ability": "Aerilate", "item": "Salamencite", "nature": "Jolly",
-      "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
-      "evs": {"hp":0,"at":252,"df":0,"sa":0,"sd":4,"sp":252},
-      "moves": ["Dragon Dance", "Return", "Roost", "Earthquake"]
-    }
-  },
-  "Shaymin-Sky": {
-    "Lvl 100 Nacho (VR Singles)": {
-      "slot": 3, "level": 100, "ability": "Serene Grace", "item": "Focus Sash", "nature": "Timid",
-      "ivs": {"hp":31,"at":0,"df":31,"sa":31,"sd":31,"sp":31},
-      "evs": {"hp":0,"at":0,"df":0,"sa":252,"sd":4,"sp":252},
-      "moves": ["Seed Flare", "Air Slash", "Earth Power", "Hidden Power Ice"]
-    }
-  },
-  "Yveltal": {
-    "Lvl 100 Nacho (VR Singles)": {
-      "slot": 4, "level": 100, "ability": "Dark Aura", "item": "Life Orb", "nature": "Hasty",
-      "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
-      "evs": {"hp":0,"at":4,"df":0,"sa":252,"sd":0,"sp":252},
-      "moves": ["Oblivion Wing", "Dark Pulse", "Sucker Punch", "Focus Blast"]
-    }
-  },
-  "Archeops#2": {
-    "Lvl 100 Nacho (VR Singles)": {
-      "slot": 5, "level": 100, "ability": "Adrenaline", "item": "Flying Gem", "nature": "Jolly",
-      "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
-      "evs": {"hp":0,"at":252,"df":0,"sa":0,"sd":4,"sp":252},
-      "moves": ["Acrobatics", "Head Smash", "Endeavor", "Earthquake"]
-    }
-  },
-  "Tornadus-Therian": {
-    "Lvl 100 Nacho (VR Singles)": {
-      "slot": 6, "level": 100, "ability": "Regenerator", "item": "Flyinium Z", "nature": "Timid",
-      "ivs": {"hp":31,"at":0,"df":31,"sa":31,"sd":31,"sp":31},
-      "evs": {"hp":0,"at":0,"df":0,"sa":252,"sd":4,"sp":252},
-      "moves": ["Nasty Plot", "Hurricane", "Focus Blast", "Heat Wave"]
-    }
-  },
+  "Ribombee": {
+  "Lvl 100 RuudDude (VR Singles)": {
+    "slot": 0, "level": 100, "ability": "Shield Dust", "item": "Focus Sash", "nature": "Timid",
+    "ivs": {"hp":31,"at":0,"df":31,"sa":31,"sd":31,"sp":31},
+    "evs": {"hp":0,"at":0,"df":0,"sa":252,"sd":4,"sp":252},
+    "moves": ["Bug Buzz", "Moonblast", "Sticky Web", "Stun Spore"]
+  }
+},
+"Nidoking": {
+  "Lvl 100 RuudDude (VR Singles)": {
+    "slot": 1, "level": 100, "ability": "Sheer Force", "item": "Life Orb", "nature": "Timid",
+    "ivs": {"hp":31,"at":0,"df":31,"sa":31,"sd":31,"sp":31},
+    "evs": {"hp":0,"at":0,"df":0,"sa":252,"sd":4,"sp":252},
+    "moves": ["Sludge Wave", "Earth Power", "Ice Beam", "Thunderbolt"]
+  }
+},
+"Gyarados": {
+  "Lvl 100 RuudDude (VR Singles)": {
+    "slot": 2, "level": 100, "ability": "Moxie", "item": "Wacan Berry", "nature": "Jolly",
+    "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
+    "evs": {"hp":0,"at":252,"df":8,"sa":0,"sd":0,"sp":248},
+    "moves": ["Waterfall", "Ice Fang", "Power Whip", "Dragon Dance"]
+  }
+},
+"Serperior#2": {
+  "Lvl 100 RuudDude (VR Singles)": {
+    "slot": 3, "level": 100, "ability": "Contrary", "item": "Leftovers", "nature": "Timid",
+    "ivs": {"hp":31,"at":0,"df":31,"sa":31,"sd":31,"sp":31},
+    "evs": {"hp":48,"at":0,"df":0,"sa":212,"sd":0,"sp":248},
+    "moves": ["Leaf Storm", "Dragon Pulse", "Hidden Power Fire", "Substitute"]
+  }
+},
+"Hoopa-Unbound": {
+  "Lvl 100 RuudDude (VR Singles)": {
+    "slot": 4, "level": 100, "ability": "Frisk", "item": "Assault Vest", "nature": "Hasty",
+    "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
+    "evs": {"hp":0,"at":252,"df":0,"sa":12,"sd":0,"sp":244},
+    "moves": ["Psychic Noise", "Hyperspace Fury", "Drain Punch", "Thunderbolt"]
+  }
+},
+"Lucario#5": {
+  "Lvl 100 RuudDude (VR Singles)": {
+    "slot": 5, "level": 100, "ability": "Justified", "item": "Lucarionite", "nature": "Jolly",
+    "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
+    "evs": {"hp":0,"at":252,"df":4,"sa":0,"sd":0,"sp":252},
+    "moves": ["Close Combat", "Iron Tail", "Stone Edge", "Swords Dance"]
+  }
+},
+"Lucario-Mega#3": {
+  "Lvl 100 RuudDude (VR Singles)": {
+    "slot": 5, "level": 100, "ability": "Adaptability", "item": "Lucarionite", "nature": "Jolly",
+    "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
+    "evs": {"hp":0,"at":252,"df":4,"sa":0,"sd":0,"sp":252},
+    "moves": ["Close Combat", "Iron Tail", "Stone Edge", "Swords Dance"]
+  }
+},
+"Archaludon#2": {
+  "Lvl 100 Tess (VR Singles)": {
+    "slot": 0, "level": 100, "ability": "Sturdy", "item": "Power Herb", "nature": "Modest",
+    "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
+    "evs": {"hp":0,"at":0,"df":0,"sa":252,"sd":4,"sp":252},
+    "moves": ["Flash Cannon", "Dragon Pulse", "Electro Shot", "Stealth Rock"]
+  }
+},
+"Salamence#5": {
+  "Lvl 100 Tess (VR Singles)": {
+    "slot": 1, "level": 100, "ability": "Moxie", "item": "Focus Sash", "nature": "Jolly",
+    "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
+    "evs": {"hp":0,"at":252,"df":4,"sa":0,"sd":0,"sp":252},
+    "moves": ["Aerial Ace", "Earthquake", "Temper Flare", "Dragon Dance"]
+  }
+},
+"Gouging Fire": {
+  "Lvl 100 Tess (VR Singles)": {
+    "slot": 2, "level": 100, "ability": "Protosynthesis", "item": "Dragonium Z", "nature": "Jolly",
+    "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
+    "evs": {"hp":0,"at":252,"df":0,"sa":0,"sd":4,"sp":252},
+    "moves": ["Flare Blitz", "Outrage", "Bulldoze", "Dragon Dance"]
+  }
+},
+"Dragapult#3": {
+  "Lvl 100 Tess (VR Singles)": {
+    "slot": 3, "level": 100, "ability": "Clear Body", "item": "Life Orb", "nature": "Hasty",
+    "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
+    "evs": {"hp":0,"at":128,"df":0,"sa":128,"sd":0,"sp":252},
+    "moves": ["Dragon Darts", "Shadow Ball", "Fire Blast", "Steel Wing"]
+  }
+},
+"Garchomp#6": {
+  "Lvl 100 Tess (VR Singles)": {
+    "slot": 4, "level": 100, "ability": "Rough Skin", "item": "Garchompite Z", "nature": "Timid",
+    "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
+    "evs": {"hp":0,"at":0,"df":4,"sa":252,"sd":0,"sp":252},
+    "moves": ["Dragon Pulse", "Fire Blast", "Earth Power", "Nasty Plot"]
+  }
+},
+"Garchomp-Mega-Z#2": {
+  "Lvl 100 Tess (VR Singles)": {
+    "slot": 5, "level": 100, "ability": "Levitate", "item": "Garchompite Z", "nature": "Timid",
+    "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
+    "evs": {"hp":0,"at":0,"df":4,"sa":252,"sd":0,"sp":252},
+    "moves": ["Dragon Pulse", "Fire Blast", "Earth Power", "Nasty Plot"]
+  }
+},
+"Miraidon#2": {
+  "Lvl 100 Tess (VR Singles)": {
+    "slot": 6, "level": 100, "ability": "Hadron Engine", "item": "White Herb", "nature": "Timid",
+    "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
+    "evs": {"hp":0,"at":0,"df":0,"sa":252,"sd":4,"sp":252},
+    "moves": ["Electro Drift", "Volt Switch", "Draco Meteor", "Overheat"]
+  }
+},
     "Araquanid": {
     "Lvl 100 Gimmick (VR Singles)": {
       "slot": 0, "level": 100, "ability": "Water Bubble", "item": "Focus Sash", "nature": "Relaxed",
@@ -1409,126 +1585,6 @@ var TRAINER_SETS_SV = {
       "moves": ["Swords Dance", "Kowtow Cleave", "Sucker Punch", "Iron Head"]
     }
   },
-    "Excadrill#2": {
-    "Lvl 100 Doodle (VR Singles)": {
-      "slot": 0, "level": 100, "ability": "Mold Breaker", "item": "Focus Sash", "nature": "Jolly",
-      "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
-      "evs": {"hp":0,"at":252,"df":0,"sa":0,"sd":4,"sp":252},
-      "moves": ["Stealth Rock", "Rapid Spin", "Earthquake", "Poison Jab"]
-    }
-  },
-  "Archaludon": {
-    "Lvl 100 Doodle (VR Singles)": {
-      "slot": 1, "level": 100, "ability": "Stamina", "item": "Assault Vest", "nature": "Modest",
-      "ivs": {"hp":31,"at":0,"df":31,"sa":31,"sd":31,"sp":31},
-      "evs": {"hp":188,"at":0,"df":0,"sa":252,"sd":0,"sp":68},
-      "moves": ["Draco Meteor", "Electro Shot", "Flash Cannon", "Body Press"]
-    }
-  },
-  "Pelipper#3": {
-    "Lvl 100 Doodle (VR Singles)": {
-      "slot": 2, "level": 100, "ability": "Drizzle", "item": "Damp Rock", "nature": "Relaxed",
-      "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":0},
-      "evs": {"hp":248,"at":0,"df":252,"sa":0,"sd":8,"sp":0},
-      "moves": ["Scald", "Hurricane", "U-turn", "Roost"]
-    }
-  },
-  "Zapdos#2": {
-    "Lvl 100 Doodle (VR Singles)": {
-      "slot": 3, "level": 100, "ability": "Static", "item": "Heavy-Duty Boots", "nature": "Timid",
-      "ivs": {"hp":31,"at":0,"df":31,"sa":31,"sd":31,"sp":31},
-      "evs": {"hp":0,"at":0,"df":4,"sa":252,"sd":0,"sp":252},
-      "moves": ["Hurricane", "Thunder", "Weather Ball", "Roost"]
-    }
-  },
-    "Swampert#3": {
-    "Lvl 100 Doodle (VR Singles)": {
-      "slot": 4, "level": 100, "ability": "Swift Swim", "item": "Swampertite", "nature": "Adamant",
-      "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
-      "evs": {"hp":0,"at":252,"df":0,"sa":0,"sd":4,"sp":252},
-      "moves": ["Flip Turn", "Mega Kick", "Liquidation", "Earthquake"]
-    }
-  },
-  "Swampert-Mega#2": {
-    "Lvl 100 Doodle (VR Singles)": {
-      "slot": 5, "level": 100, "ability": "Swift Swim", "item": "Swampertite", "nature": "Adamant",
-      "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
-      "evs": {"hp":0,"at":252,"df":0,"sa":0,"sd":4,"sp":252},
-      "moves": ["Flip Turn", "Mega Kick", "Liquidation", "Earthquake"]
-    }
-  },
-  "Greninja": {
-    "Lvl 100 Doodle (VR Singles)": {
-      "slot": 6, "level": 100, "ability": "Battle Bond", "item": "Waterium Z", "nature": "Timid",
-      "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
-      "evs": {"hp":0,"at":0,"df":0,"sa":252,"sd":4,"sp":252},
-      "moves": ["Hydro Pump", "Dark Pulse", "Ice Beam", "Water Shuriken"]
-    }
-  },
-  "Greninja-Ash": {
-    "Lvl 100 Doodle (VR Singles)": {
-      "slot": 7, "level": 100, "ability": "Battle Bond", "item": "Waterium Z", "nature": "Timid",
-      "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
-      "evs": {"hp":0,"at":0,"df":0,"sa":252,"sd":4,"sp":252},
-      "moves": ["Hydro Pump", "Dark Pulse", "Ice Beam", "Water Shuriken"]
-    }
-  },
-"Ribombee": {
-  "Lvl 100 RuudDude (VR Singles)": {
-    "slot": 0, "level": 100, "ability": "Shield Dust", "item": "Focus Sash", "nature": "Timid",
-    "ivs": {"hp":31,"at":0,"df":31,"sa":31,"sd":31,"sp":31},
-    "evs": {"hp":0,"at":0,"df":0,"sa":252,"sd":4,"sp":252},
-    "moves": ["Bug Buzz", "Moonblast", "Sticky Web", "Stun Spore"]
-  }
-},
-"Nidoking": {
-  "Lvl 100 RuudDude (VR Singles)": {
-    "slot": 1, "level": 100, "ability": "Sheer Force", "item": "Life Orb", "nature": "Timid",
-    "ivs": {"hp":31,"at":0,"df":31,"sa":31,"sd":31,"sp":31},
-    "evs": {"hp":0,"at":0,"df":0,"sa":252,"sd":4,"sp":252},
-    "moves": ["Sludge Wave", "Earth Power", "Ice Beam", "Thunderbolt"]
-  }
-},
-"Gyarados": {
-  "Lvl 100 RuudDude (VR Singles)": {
-    "slot": 2, "level": 100, "ability": "Moxie", "item": "Wacan Berry", "nature": "Jolly",
-    "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
-    "evs": {"hp":0,"at":252,"df":8,"sa":0,"sd":0,"sp":248},
-    "moves": ["Waterfall", "Ice Fang", "Power Whip", "Dragon Dance"]
-  }
-},
-"Serperior#2": {
-  "Lvl 100 RuudDude (VR Singles)": {
-    "slot": 3, "level": 100, "ability": "Contrary", "item": "Leftovers", "nature": "Timid",
-    "ivs": {"hp":31,"at":0,"df":31,"sa":31,"sd":31,"sp":31},
-    "evs": {"hp":48,"at":0,"df":0,"sa":212,"sd":0,"sp":248},
-    "moves": ["Leaf Storm", "Dragon Pulse", "Hidden Power Fire", "Substitute"]
-  }
-},
-"Hoopa-Unbound": {
-  "Lvl 100 RuudDude (VR Singles)": {
-    "slot": 4, "level": 100, "ability": "Frisk", "item": "Assault Vest", "nature": "Hasty",
-    "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
-    "evs": {"hp":0,"at":252,"df":0,"sa":12,"sd":0,"sp":244},
-    "moves": ["Psychic Noise", "Hyperspace Fury", "Drain Punch", "Thunderbolt"]
-  }
-},
-"Lucario#5": {
-  "Lvl 100 RuudDude (VR Singles)": {
-    "slot": 5, "level": 100, "ability": "Justified", "item": "Lucarionite", "nature": "Jolly",
-    "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
-    "evs": {"hp":0,"at":252,"df":4,"sa":0,"sd":0,"sp":252},
-    "moves": ["Close Combat", "Iron Tail", "Stone Edge", "Swords Dance"]
-  }
-},
-"Lucario-Mega#3": {
-  "Lvl 100 RuudDude (VR Singles)": {
-    "slot": 5, "level": 100, "ability": "Adaptability", "item": "Lucarionite", "nature": "Jolly",
-    "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
-    "evs": {"hp":0,"at":252,"df":4,"sa":0,"sd":0,"sp":252},
-    "moves": ["Close Combat", "Iron Tail", "Stone Edge", "Swords Dance"]
-  }
-},
 "Banette": {
   "Lvl 100 Clair Obscur (VR Singles)": {
     "slot": 0, "level": 100, "ability": "Insomnia", "item": "Banettite", "nature": "Adamant",
@@ -2263,62 +2319,6 @@ var TRAINER_SETS_SV = {
     "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":0},
     "evs": {"hp":252,"at":252,"df":0,"sa":0,"sd":4,"sp":0},
     "moves": ["Iron Head", "Leech Life", "Liquidation", "Drill Run"]
-  }
-},
-"Archaludon#2": {
-  "Lvl 100 Tess (VR Singles)": {
-    "slot": 0, "level": 100, "ability": "Sturdy", "item": "Power Herb", "nature": "Modest",
-    "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
-    "evs": {"hp":0,"at":0,"df":0,"sa":252,"sd":4,"sp":252},
-    "moves": ["Flash Cannon", "Dragon Pulse", "Electro Shot", "Stealth Rock"]
-  }
-},
-"Salamence#5": {
-  "Lvl 100 Tess (VR Singles)": {
-    "slot": 1, "level": 100, "ability": "Moxie", "item": "Focus Sash", "nature": "Jolly",
-    "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
-    "evs": {"hp":0,"at":252,"df":4,"sa":0,"sd":0,"sp":252},
-    "moves": ["Aerial Ace", "Earthquake", "Temper Flare", "Dragon Dance"]
-  }
-},
-"Gouging Fire": {
-  "Lvl 100 Tess (VR Singles)": {
-    "slot": 2, "level": 100, "ability": "Protosynthesis", "item": "Dragonium Z", "nature": "Jolly",
-    "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
-    "evs": {"hp":0,"at":252,"df":0,"sa":0,"sd":4,"sp":252},
-    "moves": ["Flare Blitz", "Outrage", "Bulldoze", "Dragon Dance"]
-  }
-},
-"Dragapult#3": {
-  "Lvl 100 Tess (VR Singles)": {
-    "slot": 3, "level": 100, "ability": "Clear Body", "item": "Life Orb", "nature": "Hasty",
-    "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
-    "evs": {"hp":0,"at":128,"df":0,"sa":128,"sd":0,"sp":252},
-    "moves": ["Dragon Darts", "Shadow Ball", "Fire Blast", "Steel Wing"]
-  }
-},
-"Garchomp#6": {
-  "Lvl 100 Tess (VR Singles)": {
-    "slot": 4, "level": 100, "ability": "Rough Skin", "item": "Garchompite Z", "nature": "Timid",
-    "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
-    "evs": {"hp":0,"at":0,"df":4,"sa":252,"sd":0,"sp":252},
-    "moves": ["Dragon Pulse", "Fire Blast", "Earth Power", "Nasty Plot"]
-  }
-},
-"Garchomp-Mega-Z#2": {
-  "Lvl 100 Tess (VR Singles)": {
-    "slot": 5, "level": 100, "ability": "Levitate", "item": "Garchompite Z", "nature": "Timid",
-    "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
-    "evs": {"hp":0,"at":0,"df":4,"sa":252,"sd":0,"sp":252},
-    "moves": ["Dragon Pulse", "Fire Blast", "Earth Power", "Nasty Plot"]
-  }
-},
-"Miraidon#2": {
-  "Lvl 100 Tess (VR Singles)": {
-    "slot": 6, "level": 100, "ability": "Hadron Engine", "item": "White Herb", "nature": "Timid",
-    "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
-    "evs": {"hp":0,"at":0,"df":0,"sa":252,"sd":4,"sp":252},
-    "moves": ["Electro Drift", "Volt Switch", "Draco Meteor", "Overheat"]
   }
 },
 "Avalugg-Hisui": {
