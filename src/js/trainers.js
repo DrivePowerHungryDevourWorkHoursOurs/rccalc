@@ -1530,7 +1530,7 @@ var TRAINER_SETS_SV = {
   }
 },
 "Banette": {
-  "Lvl 100 SR (VR Singles)": {
+  "Lvl 100 Clair Obscur (VR Singles)": {
     "slot": 0, "level": 100, "ability": "Insomnia", "item": "Banettite", "nature": "Adamant",
     "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
     "evs": {"hp":0,"at":252,"df":0,"sa":0,"sd":4,"sp":252},
@@ -1538,7 +1538,7 @@ var TRAINER_SETS_SV = {
   }
 },
 "Banette-Mega": {
-  "Lvl 100 SR (VR Singles)": {
+  "Lvl 100 Clair Obscur (VR Singles)": {
     "slot": 1, "level": 100, "ability": "Prankster", "item": "Banettite", "nature": "Adamant",
     "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
     "evs": {"hp":0,"at":252,"df":0,"sa":0,"sd":4,"sp":252},
@@ -1546,7 +1546,7 @@ var TRAINER_SETS_SV = {
   }
 },
 "Cinderace#3": {
-  "Lvl 100 SR (VR Singles)": {
+  "Lvl 100 Clair Obscur (VR Singles)": {
     "slot": 2, "level": 100, "ability": "Libero", "item": "Heavy-Duty Boots", "nature": "Jolly",
     "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
     "evs": {"hp":0,"at":252,"df":0,"sa":0,"sd":4,"sp":252},
@@ -1554,7 +1554,7 @@ var TRAINER_SETS_SV = {
   }
 },
 "Kyurem-Black": {
-  "Lvl 100 SR (VR Singles)": {
+  "Lvl 100 Clair Obscur (VR Singles)": {
     "slot": 3, "level": 100, "ability": "Teravolt", "item": "Loaded Dice", "nature": "Jolly",
     "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
     "evs": {"hp":0,"at":252,"df":0,"sa":0,"sd":4,"sp":252},
@@ -1562,7 +1562,7 @@ var TRAINER_SETS_SV = {
   }
 },
 "Magearna-Original": {
-  "Lvl 100 SR (VR Singles)": {
+  "Lvl 100 Clair Obscur (VR Singles)": {
     "slot": 4, "level": 100, "ability": "Soul-Heart", "item": "Weakness Policy", "nature": "Timid",
     "ivs": {"hp":31,"at":0,"df":31,"sa":31,"sd":31,"sp":31},
     "evs": {"hp":0,"at":0,"df":4,"sa":252,"sd":0,"sp":252},
@@ -1570,7 +1570,7 @@ var TRAINER_SETS_SV = {
   }
 },
 "Arceus-Ground": {
-  "Lvl 100 SR (VR Singles)": {
+  "Lvl 100 Clair Obscur (VR Singles)": {
     "slot": 5, "level": 100, "ability": "Multitype", "item": "Earth Plate", "nature": "Adamant",
     "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
     "evs": {"hp":0,"at":252,"df":0,"sa":0,"sd":4,"sp":252},
@@ -1578,7 +1578,7 @@ var TRAINER_SETS_SV = {
   }
 },
 "Terapagos": {
-  "Lvl 100 SR (VR Singles)": {
+  "Lvl 100 Clair Obscur (VR Singles)": {
     "slot": 6, "level": 100, "ability": "Tera Shift", "item": "Normalium Z", "nature": "Modest",
     "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
     "evs": {"hp":0,"at":0,"df":0,"sa":252,"sd":4,"sp":252},
