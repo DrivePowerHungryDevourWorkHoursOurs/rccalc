@@ -1585,6 +1585,14 @@ var TRAINER_SETS_SV = {
     "moves": ["Rapid Spin", "Tera Starstorm", "Calm Mind", "Flamethrower"]
   }
 },
+"Terapagos-Terastal": {
+  "Lvl 100 Clair Obscur (VR Singles)": {
+    "slot": 7, "level": 100, "ability": "Tera Shell", "item": "Normalium Z", "nature": "Modest",
+    "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
+    "evs": {"hp":0,"at":0,"df":0,"sa":252,"sd":4,"sp":252},
+    "moves": ["Rapid Spin", "Tera Starstorm", "Calm Mind", "Flamethrower"]
+  }
+},
 "Kyogre": {
   "Lvl 100 Jahim (VR Doubles)": {
     "slot": 0, "level": 100, "ability": "Primordial Sea", "item": "Blue Orb", "nature": "Modest",
