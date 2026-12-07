@@ -371,12 +371,16 @@ $(function () {
     $.getJSON("https://pokeapi.co/api/v2/pokemon-species?limit=3000").done(function (d) { species = collect(d, {}); }).always(done);
     $.getJSON("https://pokeapi.co/api/v2/pokemon?limit=3000").done(function (d) { forms = collect(d, {}); }).always(done);
   })();
+  var PA_KNOWN_IDS = { "meowstic-male-mega": 10314, "meowstic-female-mega": 10326,
+    "tatsugiri-curly-mega": 10322, "tatsugiri-droopy-mega": 10323, "tatsugiri-stretchy-mega": 10324 };
   function pokeapiId(species) {
     var name = String(species);
     var slug = name.toLowerCase().replace(/[.'’:]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
     var cands = [slug, toID(name),
       slug.replace(/-f(-|$)/, "-female$1"), slug.replace(/-m(-|$)/, "-male$1")]; // Meowstic-F-Mega -> meowstic-female-mega
     for (var i = 0; i < cands.length; i++) if (paIds[cands[i]]) return paIds[cands[i]];
+    // Not in the (possibly stale, cached) name table: ids for the newer forms we know about
+    for (i = 0; i < cands.length; i++) if (PA_KNOWN_IDS[cands[i]]) return PA_KNOWN_IDS[cands[i]];
     return null;
   }
   // Newer Mega forms the Showdown sprite folders don't have: these try PokeAPI first.
@@ -388,10 +392,16 @@ $(function () {
     PA_FIRST[b + "mega"] = true;
   });
   ["absol", "garchomp", "lucario"].forEach(function (b) { PA_FIRST[b + "megaz"] = true; });
+  ["tatsugiricurly", "tatsugiridroopy", "tatsugiristretchy"].forEach(function (b) { PA_FIRST[b + "mega"] = true; });
   function paFirst(species) { var id = toID(species); return !!PA_FIRST[id] || /megaz$/.test(id); }
   function pokeapiUrls(species, bases) {
     var id = pokeapiId(species);
     return id ? bases.map(function (b) { return b + id + ".png"; }) : [];
+  }
+  // Meowstic's Mega is the same for both forms and PokeAPI only has the male/female ones, so as the very
+  // last resort "Meowstic-Mega" borrows the Meowstic-F-Mega sprite.
+  function meowsticFallback(species, urls, bases) {
+    return toID(species) === "meowsticmega" ? urls.concat(pokeapiUrls("Meowstic-F-Mega", bases)) : urls;
   }
 
   // Large sprite: Showdown first, then PokeAPI gen 5 front. (Local src/img/Pokemon icons are for the Trainer Party cards only.) Names ending in "megaz" skip Showdown.
@@ -400,7 +410,7 @@ $(function () {
     var rest;
     if (/megaz$/.test(toID(species))) rest = pa;
     else rest = paFirst(species) ? pa.concat(showdownUrls(species)) : showdownUrls(species).concat(pa);
-    return rest; // the big sprite never uses src/img/Pokemon (those are party icons only)
+    return meowsticFallback(species, rest, PA_FRONT); // the big sprite never uses src/img/Pokemon (those are party icons only)
   }
   // ---- local icons: src/img/Pokemon/<showdown id>.png, e.g. "ninetales-alola.png", "mrmime.png", "hooh.png" ----
   var LOCAL_POKEMON_BASES = [
@@ -439,9 +449,9 @@ $(function () {
     var may = [MINISPRITE_BASE + encodeURIComponent(species) + ".png"];
     var pa = pokeapiUrls(species, PA_BOX_PARTY.concat(PA_CHAMPIONS));
     // Your own icons in src/img/Pokemon (Showdown-style file names) are always tried first
-    return localPokemonUrls(species)
+    return meowsticFallback(species, localPokemonUrls(species)
       .concat(paFirst(species) ? pa.concat(may) : may.concat(pa))
-      .concat(showdownUrls(species));
+      .concat(showdownUrls(species)), PA_BOX_PARTY.concat(PA_CHAMPIONS));
   }
   // `urls` is an array, or a function returning one (re-evaluated if the PokeAPI table loads late)
   // Largest size a Trainer Party icon is shown at (smaller sprites stay at their own size)
@@ -1033,7 +1043,7 @@ $(function () {
     window.tpEvolution[sideId] = {
       species: function () { return currentSpecies(parseSelected()); },
       // Copy the set on screen onto another species. A Box Pokemon moves there (old entry removed);
-      // anything else is loaded as a temporary "Unsaved" set that is never written to storage.
+      // anything else is shown under "Blank Set" without touching the real one or storage.
       evolve: function (target) {
         var sel = parseSelected();
         var from = currentSpecies(sel);
@@ -1054,19 +1064,29 @@ $(function () {
         });
         if (EVOLUTION_ITEMS[from] && set.item === EVOLUTION_ITEMS[from]) delete set.item;
         if (EVOLUTION_ITEMS[target]) set.item = EVOLUTION_ITEMS[target];
-        var setName = isBox ? BOX_NAME : "Unsaved";
+        resetSync();
         if (isBox) {
           set.isCustomSet = true;
           renameBoxEntry(sel.species, target, set);
+          loadIntoSide({ species: target, setName: BOX_NAME });
         } else {
           delete set.isCustomSet;
-          allDexes().forEach(function (dex) {
-            dex[target] = dex[target] || {};
-            dex[target][setName] = set; // memory only: gone on refresh
+          // Not in the Box: show it under the target's "Blank Set". The set is lent to "Blank Set" only while the
+          // calc loads it (synchronous), then everything is put back, so the real Blank Set is never changed and
+          // nothing is written to storage.
+          var undo = allDexes().map(function (dex) {
+            var had = dex[target], before = had && had["Blank Set"];
+            dex[target] = had || {};
+            dex[target]["Blank Set"] = set;
+            return function () {
+              if (!had) delete dex[target];
+              else if (before) had["Blank Set"] = before;
+              else delete had["Blank Set"];
+            };
           });
+          try { loadIntoSide({ species: target, setName: "Blank Set" }); }
+          finally { undo.reverse().forEach(function (f) { f(); }); }
         }
-        resetSync();
-        loadIntoSide({ species: target, setName: setName });
         boxRefreshers.forEach(function (f) { f(); });
       }
     };

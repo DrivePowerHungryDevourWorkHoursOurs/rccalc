@@ -531,7 +531,8 @@ $(function () {
       $btn.prop("disabled", !s.can).attr("title", s.can ? "Evolution line" : "No evolutions listed");
     }
 
-    function branch(n, s) {
+    // skip: evolutions drawn elsewhere (the shared slot, see below), so they aren't repeated under this one
+    function branch(n, s, skip) {
       var ok = canReach(s.node, n);
       var $row = $('<div class="evo-row"></div>');
       var $mon = $('<button type="button" class="evo-mon"><img alt=""></button>')
@@ -545,12 +546,28 @@ $(function () {
         // re-check: the side may have changed since the tray opened
         if (n !== s.node && state().name === s.name) window.tpEvolution[$box.attr("id")].evolve(n);
       });
-      var next = (kids[n] || []).filter(function (k) { return pokedex[k]; });
+      var next = (kids[n] || []).filter(function (k) { return pokedex[k] && (!skip || skip.indexOf(k) < 0); });
       if (next.length) {
+        // An evolution that several of these branches share (Meowstic-Mega, reached from both Meowstic and
+        // Meowstic-F) gets a single slot to the right of the whole column instead of one under each branch
+        var shared = [];
+        next.forEach(function (k) {
+          (kids[k] || []).forEach(function (c) {
+            var ps = parents[c] || [];
+            if (pokedex[c] && ps.length > 1 && shared.indexOf(c) < 0 &&
+                ps.every(function (p) { return next.indexOf(p) >= 0; })) shared.push(c);
+          });
+        });
         var wide = next.length > 4;   // e.g. Eevee: two columns instead of one tall one
         $row.append("<span>&#9656;</span>");
-        var $next = $('<div class="evo-col"></div>').toggleClass("evo-wide", wide).appendTo($row);
-        next.forEach(function (k) { $next.append(branch(k, s)); });
+        var $group = $('<div class="evo-row"></div>').appendTo($row);
+        var $next = $('<div class="evo-col"></div>').toggleClass("evo-wide", wide).appendTo($group);
+        next.forEach(function (k) { $next.append(branch(k, s, shared)); });
+        if (shared.length) {
+          $group.append("<span>&#9656;</span>");
+          var $shared = $('<div class="evo-col"></div>').appendTo($group);
+          shared.forEach(function (c) { $shared.append(branch(c, s)); });
+        }
       }
       return $row;
     }
