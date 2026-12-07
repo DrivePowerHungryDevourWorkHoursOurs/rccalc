@@ -284,7 +284,7 @@ var EVOLUTION_FAMILIES = [
   "Floette-Eternal > Floette-Mega",
   "Skiddo > Gogoat",
   "Pancham > Pangoro",
-  "Espurr > Meowstic-F; Espurr > Meowstic > Meowstic-M-Mega",
+  "Espurr > Meowstic | Meowstic-F; Meowstic > Meowstic-Mega; Meowstic-F > Meowstic-Mega",
   "Honedge > Doublade > Aegislash",
   "Spritzee > Aromatisse",
   "Swirlix > Slurpuff",
@@ -391,6 +391,8 @@ var EVOLUTION_FAMILIES = [
   "Greavard > Houndstone",
   "Cetoddle > Cetitan",
   "Tatsugiri > Tatsugiri-Curly-Mega",
+  "Tatsugiri-Droopy > Tatsugiri-Droopy-Mega",
+  "Tatsugiri-Stretchy > Tatsugiri-Stretchy-Mega",
   "Frigibax > Arctibax > Baxcalibur > Baxcalibur-Mega",
   "Gimmighoul > Gholdengo",
   "Poltchageist > Sinistcha",
@@ -400,11 +402,13 @@ var EVOLUTION_FAMILIES = [
 var EVOLUTION_ITEMS = {
   "Beedrill-Mega": "Beedrillite", "Charizard-Mega-X": "Charizardite X", "Charizard-Mega-Y": "Charizardite Y",
   "Mewtwo-Mega-X": "Mewtwonite X", "Mewtwo-Mega-Y": "Mewtwonite Y", "Heracross-Mega": "Heracronite", "Slowbro-Mega": "Slowbronite",
-  "Raichu-Mega-X": "Raichunite X", "Raichu-Mega-Y": "Raichunite Y"
+  "Raichu-Mega-X": "Raichunite X", "Raichu-Mega-Y": "Raichunite Y",
+  "Meowstic-Mega": "Meowsticite",
+  "Tatsugiri-Curly-Mega": "Tatsugirinite", "Tatsugiri-Droopy-Mega": "Tatsugirinite", "Tatsugiri-Stretchy-Mega": "Tatsugirinite"
 };
 
 $(function () {
-  var parent, kids, method, builtFrom, byName = {};
+  var parent, parents, kids, method, builtFrom, byName = {};
 
   // Text shown under a species in the tray, e.g. "Lv 36 in Lost Islands/Grove of Dreams"
   function describe(e) {
@@ -424,9 +428,18 @@ $(function () {
     return [how === undefined ? lv : how, e.evoCondition, where].filter(Boolean).join(" ") || lv;
   }
 
-  function link(from, to, how) {
-    if (!from || !to || from === to || parent[to] || isBefore(to, from)) return;
+  // parent[to] is the main pre-evolution; parents[to] lists every one (only a few things have two, like
+  // Meowstic-Mega, which both Meowstic and Meowstic-F reach). Only the EVOLUTION_FAMILIES lines pass multi=true.
+  function link(from, to, how, multi) {
+    if (!from || !to || from === to || isBefore(to, from)) return;
+    if (parent[to]) {
+      if (!multi || parents[to].indexOf(from) >= 0) return;
+      parents[to].push(from);
+      (kids[from] = kids[from] || []).push(to);
+      return;
+    }
     parent[to] = from;
+    parents[to] = [from];
     (kids[from] = kids[from] || []).push(to);
     if (how) method[to] = how;
   }
@@ -435,14 +448,15 @@ $(function () {
   function build() {
     var live = (typeof RC_LIVE !== "undefined" && RC_LIVE) || {};
     if (builtFrom === live || (builtFrom && !Object.keys(live).length)) return;
-    builtFrom = live; parent = {}; kids = {}; method = {};
+    builtFrom = live; parent = {}; parents = {}; kids = {}; method = {};
     var list = Object.keys(live).map(function (id) { return live[id]; });
     byName = {};
     list.forEach(function (e) { byName[e.name] = e; });
     list.forEach(function (e) {
       if (e.prevo) link(e.prevo, e.name, describe(e));
       (e.evos || []).forEach(function (n) { link(e.name, n, byName[n] && describe(byName[n])); });
-      if (/^(Mega|Primal)|-(Mega|Primal)/.test(e.forme || "")) {
+      // Meowstic's Mega is the same for both forms: it is "Meowstic-Mega" (see EVOLUTION_FAMILIES), never -M-/-F-
+      if (/^(Mega|Primal)|-(Mega|Primal)/.test(e.forme || "") && !/^Meowstic-[MF]-Mega$/.test(e.name)) {
         var base = typeof e.battleOnly === "string" ? e.battleOnly : e.baseSpecies;
         if (e.requiredItem) EVOLUTION_ITEMS[e.name] = e.requiredItem;
         link(base, e.name, e.requiredItem || (e.requiredMove && "Knows " + e.requiredMove));
@@ -453,7 +467,7 @@ $(function () {
         var from = null;
         path.split(">").forEach(function (step) {
           var names = step.split("|").map($.trim);
-          names.forEach(function (n) { link(from, n, EVOLUTION_ITEMS[n]); });
+          names.forEach(function (n) { link(from, n, EVOLUTION_ITEMS[n], true); });
           from = names[0];
         });
       });
@@ -472,9 +486,13 @@ $(function () {
   }
 
   // Reachable: itself, anything before or after it, and the other choices from the same pre-evolution
-  function isBefore(a, b) { for (; b; b = parent[b]) if (a === b) return true; return false; }
+  function isBefore(a, b) {
+    if (a === b) return true;
+    return (parents[b] || []).some(function (p) { return isBefore(a, p); });
+  }
   function canReach(from, to) {
-    return isBefore(from, to) || isBefore(to, from) || (!!parent[from] && parent[from] === parent[to]);
+    return isBefore(from, to) || isBefore(to, from) ||
+      (parents[from] || []).some(function (p) { return (parents[to] || []).indexOf(p) >= 0; });
   }
 
   $("<style>").text(
