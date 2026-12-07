@@ -1026,6 +1026,43 @@ $(function () {
       }
     }
 
+    // ---- used by evolution.js ----
+    window.tpEvolution = window.tpEvolution || {
+      sprite: function ($img, name) { loadSprite($img, function () { return spriteUrls(name); }); }
+    };
+    window.tpEvolution[sideId] = {
+      species: function () { return currentSpecies(parseSelected()); },
+      // Copy the set on screen onto another species and save it as that species' Box set.
+      // A Box Pokemon moves (old entry removed); a trainer/default set is only copied.
+      evolve: function (target) {
+        var sel = parseSelected();
+        var from = currentSpecies(sel);
+        if (!from || !pokedex[target]) return;
+        var isBox = sel.setName === BOX_NAME, stored = {};
+        if (isBox) readBox().forEach(function (e) { if (e.species === sel.species) stored = e.set; });
+        var set = readEdits(stored);
+        set.isCustomSet = true;
+        // keep the same ability slot (1 / 2 / Hidden); custom abilities are left alone
+        function abilities(name) {
+          var live = typeof RC_LIVE !== "undefined" && RC_LIVE && gen === 9 && RC_LIVE[name.toLowerCase().replace(/[^a-z0-9]+/g, "")];
+          return (live && live.abilities) || (pokedex[name] && pokedex[name].abilities) || {};
+        }
+        var old = abilities(from), next = abilities(target);
+        Object.keys(old).some(function (slot) {
+          if (old[slot] !== set.ability) return false;
+          set.ability = next[slot] || next[0] || set.ability;
+          return true;
+        });
+        if (EVOLUTION_ITEMS[from] && set.item === EVOLUTION_ITEMS[from]) delete set.item;
+        if (EVOLUTION_ITEMS[target]) set.item = EVOLUTION_ITEMS[target];
+        renameBoxEntry(isBox ? sel.species : null, target, set);
+        $("#p1 #importedSetsOptions, #p2 #importedSetsOptions").css("display", "inline");
+        resetSync();
+        loadIntoSide({ species: target, setName: BOX_NAME });
+        boxRefreshers.forEach(function (f) { f(); });
+      }
+    };
+
     var lastKey = null, lastBoxKey = null;
     function check(fromTimer) {
       fromTimer = fromTimer === true; // event handlers pass an event object, which must not count
