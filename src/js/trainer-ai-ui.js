@@ -47,7 +47,8 @@
 		var field = createField().clone().swap();
 		var ctx = {
 			ai: ai, target: target,
-			aiFaster: p2.stats.spe > p1.stats.spe,
+			trickRoom: $("#aiTrickRoom").prop("checked"),
+			aiFaster: $("#aiTrickRoom").prop("checked") ? p2.stats.spe < p1.stats.spe : p2.stats.spe > p1.stats.spe,
 			isSmart: $("#aiSmart").prop("checked"),
 			firstTurn: $("#aiFirstTurn").prop("checked"),
 			freeTurn: $("#aiFreeTurn").prop("checked"),
@@ -56,8 +57,13 @@
 			field: {weather: field.weather, terrain: field.terrain},
 			aiSide: field.attackerSide,
 			// Side only tracks Stealth Rock and Spikes (no Toxic Spikes / Sticky Web).
-			hazards: {sr: field.defenderSide.isSR, spikes: field.defenderSide.spikes}
+			// Toxic Spikes and Sticky Web come from the manual boxes.
+			hazards: {
+				sr: field.defenderSide.isSR, spikes: field.defenderSide.spikes,
+				tspikes: +$("#aiTSpikes").val() || 0, web: $("#aiWeb").prop("checked")
+			}
 		};
+		target.lastMoveStatus = $("#aiFoeStatusMove").prop("checked");
 		// The page already calculated every move both ways; look those results up by move name.
 		ctx.calc = function (attacker, defender, name) {
 			var side = attacker === ai ? 1 : 0;
@@ -111,6 +117,7 @@
 		original.apply(this, arguments);
 		renderAI();
 	};
-	$("#aiEnabled, #aiSmart, #aiFirstTurn, #aiFreeTurn, #aiLastMon").change(renderAI);
+	$("#aiEnabled, #aiSmart, #aiFirstTurn, #aiFreeTurn, #aiLastMon, #aiTrickRoom, #aiFoeStatusMove, #aiWeb, #aiTSpikes")
+		.change(renderAI);
 	renderAI();
 })();

@@ -48,6 +48,16 @@
     'Thief', 'Trick', 'Switcheroo', 'Covet']);
   var ITEM_SWAP = set(['Thief', 'Covet', 'Trick', 'Switcheroo']);
   var IGNORE_ABILITY = set(['Mold Breaker', 'Teravolt', 'Turboblaze']);
+  var DOUBLES_ONLY = set(['Follow Me', 'Rage Powder', 'Helping Hand', 'Spotlight', 'Coaching', 'Dragon Cheer',
+    'Ally Switch']);
+  // utility move groups
+  var SPEED_DROP = set(['Bulldoze', 'Icy Wind', 'Electroweb', 'Mud Shot', 'Low Sweep', 'Rock Tomb', 'Glaciate',
+    'Cotton Spore', 'String Shot', 'Scary Face', 'Tar Shot', 'Constrict']);
+  var SPEED_BOOST = set(['Trailblaze', 'Scale Shot', 'Agility', 'Rock Polish', 'Autotomize', 'Flame Charge',
+    'Shift Gear']);
+  var DEF_DROP = set(['Acid Spray', 'Screech', 'Fake Tears', 'Metal Sound', 'Tickle']);
+  var REDIRECT = set(['Follow Me', 'Rage Powder', 'Spotlight']);
+  var TEAM_SUPPORT = set(['Coaching', 'Dragon Cheer', 'Ally Switch']);
 
   function statusKind(m) {
     if (has(SLEEP, m)) return 'sleep';
@@ -204,8 +214,10 @@
 
     // hazards (Side tracks Stealth Rock and Spikes only)
     if (has(HAZARD_MAX, m)) {
-      var layers = m === 'Stealth Rock' ? (ctx.hazards.sr ? 1 : 0) : m === 'Spikes' ? ctx.hazards.spikes : null;
-      if (layers !== null && layers >= HAZARD_MAX[m]) return true;
+      var hz = ctx.hazards || {};
+      var layers = m === 'Stealth Rock' ? (hz.sr ? 1 : 0) : m === 'Spikes' ? (hz.spikes || 0) :
+        m === 'Toxic Spikes' ? (hz.tspikes || 0) : (hz.web ? 1 : 0);
+      if (layers >= HAZARD_MAX[m]) return true;
     }
 
     // weather / terrain redundancy
@@ -215,6 +227,14 @@
     var terrainMove = {'Electric Terrain': 'Electric', 'Grassy Terrain': 'Grassy', 'Misty Terrain': 'Misty',
       'Psychic Terrain': 'Psychic'}[m];
     if (terrainMove && terrain === terrainMove) return true;
+
+    // field effects that are already up on the AI's side
+    var aiSide = ctx.aiSide || {};
+    if (m === 'Tailwind' && aiSide.isTailwind) return true;
+    if (m === 'Trick Room' && ctx.trickRoom) return true;
+    if (m === 'Reflect' && aiSide.isReflect) return true;
+    if (m === 'Light Screen' && aiSide.isLightScreen) return true;
+    if (m === 'Aurora Veil' && (aiSide.isAuroraVeil || !(weather === 'Snow' || weather === 'Hail'))) return true;
 
     // phase / item swap
     if (has(PHASE, m) && info.status && (tAb === 'Guard Dog' || tAb === 'Suction Cups' || tg.commander)) return true;
@@ -248,7 +268,7 @@
     }
     if ((m === 'Taunt' || m === 'Attract' || m === 'Captivate') && tAb === 'Oblivious') return true;
     if (m === 'Poltergeist' && !tg.item) return true;
-    if ((m === 'Follow Me' || m === 'Rage Powder' || m === 'Helping Hand') && !ctx.doubles) return true;
+    if (has(DOUBLES_ONLY, m) && !ctx.doubles) return true;
     if ((m === 'Sucker Punch' || m === 'Thunderclap') && ctx.aiFaster) return true; // target slower than the user
     return false;
   }
@@ -371,6 +391,64 @@
     return uniform(names(sm), 9, 'setup: ' + why);
   }
 
+  // 9.5: utility moves. Each rule below only runs when the AI sees no KO (Rapid Spin excepted) and rolls its
+  // own chance in the listed order; whatever probability is left falls through to the next clause.
+  function ownHazards(side) {
+    return !!(side && (side.isSR || side.spikes > 0 || side.steelsurge || side.vinelash || side.wildfire ||
+      side.cannonade || side.volcalith));
+  }
+  function clauseUtility(ctx, moves) {
+    var tg = ctx.target, side = ctx.aiSide || {}, hz = ctx.hazards || {}, rem = 1, out = [];
+    var seesKO = damagers(ctx, moves).some(function (e) { return e.dmg >= tg.curHP; });
+    function usable(m) { return ctx.info(m).status || dmg(ctx, ctx.ai, tg, m) > 0; } // skip immune targets
+    function of(list) {
+      return moves.filter(function (m) { return list.indexOf(m) >= 0 && usable(m); });
+    }
+    function inGroup(group) {
+      return moves.filter(function (m) { return has(group, m) && usable(m); });
+    }
+    function rule(cands, p, why) {
+      if (rem < 1e-9 || !cands.length) return;
+      cands.forEach(function (m) {
+        out.push({move: m, prob: rem * p / cands.length, clause: 9.5, why: why});
+      });
+      rem *= (1 - p);
+    }
+    // always: clear hazards on its own side (even if it sees a KO)
+    if (ownHazards(side)) rule(of(['Rapid Spin', 'Mortal Spin']), 1, 'hazards on own side: spin them away');
+    if (seesKO) return out.length ? out : null;
+
+    rule(of(['Fake Out']), 1, 'Fake Out (no KO seen)');
+    if (!hz.sr) rule(of(['Stealth Rock', 'Stone Axe']), 0.5, 'set Stealth Rock (50%)');
+    if (!hz.web) rule(of(['Sticky Web']), 0.5, 'set Sticky Web (50%)');
+    var layers = [];
+    if ((hz.spikes || 0) < 3) layers.push('Spikes', 'Ceaseless Edge');
+    if ((hz.tspikes || 0) < 2) layers.push('Toxic Spikes');
+    rule(of(layers), 0.5, 'add a hazard layer (50%)');
+
+    var slowerRaw = ctx.ai.stats.spe < tg.stats.spe;
+    var speedField = [];
+    if (slowerRaw && !ctx.trickRoom) speedField.push('Trick Room');
+    if (slowerRaw && !side.isTailwind) speedField.push('Tailwind');
+    rule(of(speedField), 0.5, 'slower than the foe: Trick Room / Tailwind (50%)');
+
+    var phys = isPhysicalAttacker(tg), spec = isSpecialAttacker(tg), mixed = !phys && !spec, screens = [];
+    if (!side.isReflect && (phys || mixed)) screens.push('Reflect');
+    if (!side.isLightScreen && (spec || mixed)) screens.push('Light Screen');
+    rule(of(screens), 0.5, 'screens (50%)');
+
+    var snow = ctx.field && (ctx.field.weather === 'Snow' || ctx.field.weather === 'Hail');
+    if (snow && !side.isAuroraVeil) rule(of(['Aurora Veil']), 0.5, 'Aurora Veil in snow (50%)');
+    if ((tg.moveCats || []).indexOf('Status') >= 0) rule(of(['Magic Coat']), 0.25, 'foe has a status move (25%)');
+    rule(inGroup(SPEED_DROP), 0.25, 'speed control (25%)');
+    if (!ctx.aiFaster) rule(inGroup(SPEED_BOOST), 1 / 3, 'slower than the foe: speed boost (33%)');
+    rule(inGroup(DEF_DROP), 1 / 3, 'Def/SpD drop (33%)');
+    rule(inGroup(REDIRECT), 1 / 3, 'redirection (33%)');
+    if (tg.lastMoveStatus && !ctx.freeTurn) rule(of(['Encore']), 0.5, "foe's last move was a status move (50%)");
+    rule(inGroup(TEAM_SUPPORT), 0.25, 'team support (25%)');
+    return out.length ? out : null;
+  }
+
   // 10: status moves by score (base 5, minus an accuracy penalty)
   function statusScore(ctx, m) {
     var kind = statusKind(m), score = 5, tg = ctx.target, ai = ctx.ai;
@@ -419,6 +497,7 @@
     {n: 7, name: '<= 50% HP recover/pivot/boom', run: clause7},
     {n: 8, name: 'prevent setup', run: clause8},
     {n: 9, name: 'setup', run: clause9},
+    {n: 9.5, name: 'utility moves', run: clauseUtility},
     {n: 10, name: 'status scoring', run: clause10},
     {n: 11, name: 'max damage', run: clause11},
     {n: 12, name: 'switch fallback', run: clause12},
