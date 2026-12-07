@@ -291,8 +291,6 @@
   }
 
   // ---------- clauses ----------
-  function clause1() { return null; } // manual strategy: needs trainer data
-
   // 2: 33% chance of setup on a free turn / paralyzed / frozen special attacker / burnt physical attacker
   function clause2(ctx, moves) {
     var tg = ctx.target, why = null;
@@ -391,7 +389,7 @@
     return uniform(names(sm), 9, 'setup: ' + why);
   }
 
-  // 9.5: utility moves. Each rule below only runs when the AI sees no KO (Rapid Spin excepted) and rolls its
+  // 1: manual strategies (trainer-sheet utility moves). Each rule below only runs when the AI sees no KO (Rapid Spin excepted) and rolls its
   // own chance in the listed order; whatever probability is left falls through to the next clause.
   function ownHazards(side) {
     return !!(side && (side.isSR || side.spikes > 0 || side.steelsurge || side.vinelash || side.wildfire ||
@@ -410,7 +408,7 @@
     function rule(cands, p, why) {
       if (rem < 1e-9 || !cands.length) return;
       cands.forEach(function (m) {
-        out.push({move: m, prob: rem * p / cands.length, clause: 9.5, why: why});
+        out.push({move: m, prob: rem * p / cands.length, clause: 1, why: why});
       });
       rem *= (1 - p);
     }
@@ -488,7 +486,7 @@
   }
 
   var clauses = [
-    {n: 1, name: 'manual strategy', run: clause1},
+    {n: 1, name: 'manual strategies (utility moves)', run: clauseUtility},
     {n: 2, name: 'setup 33% triggers', run: clause2},
     {n: 3, name: 'priority KO', run: clause3},
     {n: 4, name: 'OHKO / outspeed 2HKO', run: clause4},
@@ -497,7 +495,6 @@
     {n: 7, name: '<= 50% HP recover/pivot/boom', run: clause7},
     {n: 8, name: 'prevent setup', run: clause8},
     {n: 9, name: 'setup', run: clause9},
-    {n: 9.5, name: 'utility moves', run: clauseUtility},
     {n: 10, name: 'status scoring', run: clause10},
     {n: 11, name: 'max damage', run: clause11},
     {n: 12, name: 'switch fallback', run: clause12},
