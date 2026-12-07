@@ -1,122 +1,397 @@
-// trainer-ai.js — Trainer AI move selection (scaffold).
-// Pure logic, no DOM. Load AFTER the calc scripts. Exposes window.TrainerAI (or module.exports in Node).
+// trainer-ai.js — Trainer AI move selection.
+// Pure logic, no DOM. Exposes window.TrainerAI (or module.exports in Node).
 //
-// Pipeline: redundancy filter -> ordered clauses (first clause that returns wins).
-// Each clause returns null (didn't fire) or [{move, prob, clause, why}] (prob sums to 1).
+// Clauses run in order. A clause returns null (didn't fire) or an array of options
+// {move, prob, clause, why} whose probs sum to <= 1. Any leftover probability
+// (e.g. the 33% setup roll) falls through to the later clauses.
 
 (function (root) {
   var ROLL_INDEX = 7; // "the eighth roll": 8th of the 16 damage rolls (0-based index 7)
+  var STATUS_MIN_SCORE = -Infinity; // spec gives no cutoff for the status clause
+
+  function set(a) { var o = {}; a.forEach(function (x) { o[x] = 1; }); return o; }
+  function has(map, k) { return Object.prototype.hasOwnProperty.call(map, k); }
+
+  // ---------- move tags (name based; extend freely) ----------
+  var SETUP = set(['Swords Dance', 'Dragon Dance', 'Nasty Plot', 'Calm Mind', 'Bulk Up', 'Quiver Dance',
+    'Shell Smash', 'Agility', 'Rock Polish', 'Autotomize', 'Iron Defense', 'Amnesia', 'Acid Armor',
+    'Barrier', 'Cosmic Power', 'Coil', 'Growth', 'Hone Claws', 'Work Up', 'Belly Drum', 'Shift Gear',
+    'Tail Glow', 'Geomancy', 'Cotton Guard', 'Defend Order', 'Victory Dance', 'No Retreat',
+    'Clangorous Soul', 'Fillet Away', 'Howl', 'Meditate', 'Sharpen', 'Double Team', 'Minimize',
+    'Stockpile', 'Charge', 'Harden', 'Withdraw', 'Defense Curl', 'Curse', 'Tidy Up']);
+  var SETUP_DMG = set(['Torch Song', 'Charge Beam', 'Flame Charge', 'Trailblaze', 'Power-Up Punch', 'Scale Shot']);
+  var RECOVERY = set(['Recover', 'Roost', 'Soft-Boiled', 'Slack Off', 'Milk Drink', 'Heal Order', 'Moonlight',
+    'Morning Sun', 'Synthesis', 'Shore Up', 'Wish', 'Rest', 'Strength Sap', 'Life Dew', 'Jungle Healing',
+    'Lunar Blessing', 'Floral Healing', 'Rest']);
+  var SUN_RECOVERY = set(['Moonlight', 'Morning Sun', 'Synthesis']);
+  var PIVOT = set(['U-turn', 'Volt Switch', 'Flip Turn', 'Parting Shot', 'Teleport', 'Baton Pass',
+    'Chilly Reception', 'Shed Tail']);
+  var SELF_DESTRUCT = set(['Explosion', 'Self-Destruct', 'Misty Explosion', 'Memento', 'Healing Wish',
+    'Lunar Dance', 'Final Gambit']);
+  var EXPLOSIONS = set(['Explosion', 'Self-Destruct', 'Misty Explosion']);
+  var PHASE = set(['Roar', 'Whirlwind', 'Dragon Tail', 'Circle Throw']);
+  var HAZARD_MAX = {'Stealth Rock': 1, 'Spikes': 3, 'Toxic Spikes': 2, 'Sticky Web': 1};
+  var PROTECT = set(['Protect', 'Detect', "King's Shield", 'Spiky Shield', 'Baneful Bunker', 'Obstruct',
+    'Silk Trap', 'Burning Bulwark', 'Endure', 'Wide Guard', 'Quick Guard', 'Max Guard']);
+  var HAZE = set(['Haze', 'Clear Smog']);
+  // status-inflicting moves: name -> accuracy
+  var SLEEP = {'Spore': 100, 'Sleep Powder': 75, 'Hypnosis': 60, 'Sing': 55, 'Lovely Kiss': 75,
+    'Grass Whistle': 55, 'Dark Void': 50, 'Yawn': 100};
+  var BURN = {'Will-O-Wisp': 85};
+  var POISON = {'Toxic': 90, 'Poison Powder': 75, 'Poison Gas': 90, 'Toxic Thread': 100};
+  var PARA = {'Thunder Wave': 90, 'Stun Spore': 75, 'Glare': 100};
+  var POWDER = set(['Spore', 'Sleep Powder', 'Poison Powder', 'Stun Spore', 'Powder', 'Cotton Spore']);
+  var SOUND_STATUS = set(['Sing', 'Roar', 'Growl', 'Screech', 'Metal Sound', 'Perish Song', 'Grass Whistle']);
+  var WIND_STATUS = set(['Whirlwind']);
+  var GRASS_STATUS = set(['Spore', 'Sleep Powder', 'Stun Spore', 'Grass Whistle', 'Leech Seed', 'Cotton Spore']);
+  var FOE_OTHER = set(['Taunt', 'Leech Seed', 'Attract', 'Encore', 'Disable', 'Torment', 'Screech', 'Growl',
+    'Thief', 'Trick', 'Switcheroo', 'Covet']);
+  var ITEM_SWAP = set(['Thief', 'Covet', 'Trick', 'Switcheroo']);
+  var IGNORE_ABILITY = set(['Mold Breaker', 'Teravolt', 'Turboblaze']);
+
+  function statusKind(m) {
+    if (has(SLEEP, m)) return 'sleep';
+    if (has(BURN, m)) return 'burn';
+    if (has(POISON, m)) return 'poison';
+    if (has(PARA, m)) return 'para';
+    return null;
+  }
+  function statusAcc(m) { return SLEEP[m] || BURN[m] || POISON[m] || PARA[m]; }
+  function isSetup(m) { return has(SETUP, m) || has(SETUP_DMG, m); }
+  function isFoeStatus(m) {
+    return !!statusKind(m) || has(PHASE, m) && !has(SETUP_DMG, m) || has(HAZARD_MAX, m) || has(FOE_OTHER, m);
+  }
+  function sum(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
+  function totalPositive(boosts) {
+    var t = 0;
+    Object.keys(boosts || {}).forEach(function (k) { if (boosts[k] > 0) t += boosts[k]; });
+    return t;
+  }
+  function isSun(ctx) { var w = ctx.field && ctx.field.weather; return w === 'Sun' || w === 'Harsh Sunshine'; }
+  function isRain(ctx) { var w = ctx.field && ctx.field.weather; return w === 'Rain' || w === 'Heavy Rain'; }
+  function isGrounded(mon) {
+    return (mon.types || []).indexOf('Flying') < 0 && mon.ability !== 'Levitate' && mon.item !== 'Air Balloon';
+  }
 
   // ---------- damage layer ----------
-
-  // Damage of ONE move at the eighth roll, from a calc Result.
   function eighthRoll(result) {
     var d = result.damage;
-    if (typeof d === 'number') return d;                      // fixed damage
-    if (typeof d[0] !== 'number') {                           // multihit: number[][]
-      return d.reduce(function (sum, hit) {
-        return sum + (hit.length > ROLL_INDEX ? hit[ROLL_INDEX] : hit[hit.length - 1]);
+    if (typeof d === 'number') return d;
+    if (typeof d[0] !== 'number') {
+      return d.reduce(function (s, hit) {
+        return s + (hit.length > ROLL_INDEX ? hit[ROLL_INDEX] : hit[hit.length - 1]);
       }, 0);
     }
-    if (d.length < 16) return d.reduce(function (a, b) { return a + b; }, 0); // fixed multihit list
+    if (d.length < 16) return sum(d);
     return d[ROLL_INDEX];
   }
-
-  // ctx.calc(attacker, defender, move) -> calc Result. Injected so this file stays testable.
   function dmg(ctx, attacker, defender, moveName) {
-    var r = ctx.calc(attacker, defender, moveName);
-    return eighthRoll(r);
+    return eighthRoll(ctx.calc(attacker, defender, moveName));
   }
+  function isOHKO(ctx, m) { return dmg(ctx, ctx.ai, ctx.target, m) >= ctx.target.curHP; }
+  function is2HKO(ctx, m) { return dmg(ctx, ctx.ai, ctx.target, m) * 2 >= ctx.target.maxHP; }
 
-  // OHKO is judged against the target's CURRENT HP, 2HKO against MAX HP (per spec).
-  function isOHKO(ctx, moveName) {
-    return dmg(ctx, ctx.ai, ctx.target, moveName) >= ctx.target.curHP;
+  // Highest damage the target can do to the AI (eighth roll). Cached per ctx.
+  function worstHit(ctx) {
+    if (ctx._worst === undefined) {
+      var worst = 0;
+      ctx.target.moves.forEach(function (m) { worst = Math.max(worst, dmg(ctx, ctx.target, ctx.ai, m)); });
+      ctx._worst = worst;
+    }
+    return ctx._worst;
   }
-  function is2HKO(ctx, moveName) {
-    return dmg(ctx, ctx.ai, ctx.target, moveName) * 2 >= ctx.target.maxHP;
-  }
-
-  // Survival flag (spec "Extra Details"): highest attack the TARGET can do to the AI.
-  // Returns true when the AI is NOT at risk.
+  // true = NOT at risk (spec "survival flag")
   function survival(ctx) {
-    var worst = 0;
-    ctx.target.moves.forEach(function (m) {
-      worst = Math.max(worst, dmg(ctx, ctx.target, ctx.ai, m));
-    });
-    if (worst === 0) return true; // check skipped
+    var worst = worstHit(ctx);
+    if (worst === 0) return true;
     return ctx.ai.curHP > worst * 1.1 && worst < ctx.ai.maxHP / 2;
   }
-  function atRiskOf2HKO(ctx) { return !survival(ctx); } // assumption: "at risk of 2HKO" == survival false
+  function atRiskOf2HKO(ctx) { return !survival(ctx); }
 
-  // ---------- shared helpers for the damage clauses ----------
+  // ---------- stat profiles ----------
+  function isPhysicalAttacker(mon) {
+    return mon.stats.atk > mon.stats.spa && (mon.moveCats || []).indexOf('Special') < 0;
+  }
+  function isSpecialAttacker(mon) {
+    return mon.stats.spa > mon.stats.atk && (mon.moveCats || []).indexOf('Physical') < 0;
+  }
+  function isBulky(mon) {
+    var s = mon.stats, buf = (mon.level || 100) / 2;
+    return s.def > s.atk + buf || s.spd > s.spa + buf || (s.hp > s.atk + buf && s.hp > s.spa + buf);
+  }
 
-  // ctx.info(moveName) -> { priority, status, recoil, selfDebuff, locked }
-  //   recoil: any recoil (standard or custom: Mind Blown, Chloroblast, Hi Jump Kick...)
-  //   selfDebuff: lowers the user's own stats (Overheat, Close Combat, Hammer Arm...)
-  //   locked: Outrage, Petal Dance, Thrash, Raging Fury
-  function hasDrawback(ctx, moveName) {
-    var info = ctx.info(moveName), ability = ctx.ai.ability;
+  // ---------- move info / drawbacks ----------
+  // ctx.info(name) -> { priority, status, category, recoil, selfDebuff, locked }
+  function hasDrawback(ctx, m) {
+    var info = ctx.info(m), ability = ctx.ai.ability;
     if (info.recoil && ability !== 'Rock Head') return true;
     if (info.selfDebuff && ability !== 'Contrary') return true;
     return !!info.locked;
   }
-
-  // Legal damaging moves that actually hurt the target, with their eighth-roll damage.
   function damagers(ctx, moves) {
     var out = [];
     moves.forEach(function (m) {
       var info = ctx.info(m);
       if (info.status) return;
       var d = dmg(ctx, ctx.ai, ctx.target, m);
-      if (d > 0) out.push({ move: m, dmg: d, priority: info.priority || 0 });
+      if (d > 0) out.push({move: m, dmg: d, priority: info.priority || 0});
     });
     return out;
   }
-
-  // Equal-weight options for a list of moves.
-  function uniform(list, clause, why) {
+  function uniform(list, clause, why, total) {
+    total = total === undefined ? 1 : total;
     return list.map(function (e) {
-      return { move: e.move, prob: 1 / list.length, clause: clause, why: why };
+      return {move: e.move, prob: total / list.length, clause: clause, why: why};
     });
   }
-
+  function names(moves) { return moves.map(function (m) { return {move: m}; }); }
   function maxBy(list, key) {
     var best = Math.max.apply(null, list.map(function (e) { return e[key]; }));
     return list.filter(function (e) { return e[key] === best; });
   }
 
-  // ---------- clause 3: priority KO ----------
-  // Priority moves that KO the target (current HP); uses the strongest one.
-  function clause3(ctx, moves) {
-    var kos = damagers(ctx, moves).filter(function (e) {
-      return e.priority > 0 && e.dmg >= ctx.target.curHP;
+  // ---------- redundancy checks ----------
+  function statusBlocked(ctx, m, kind, tAb) {
+    var tg = ctx.target, types = tg.types || [];
+    var hasType = function (t) { return types.indexOf(t) >= 0; };
+    var grounded = isGrounded(tg), terrain = ctx.field && ctx.field.terrain;
+    if (tg.status) return true; // already statused
+    if (tAb === 'Natural Cure' || tAb === 'Comatose' || tAb === 'Purifying Salt') return true;
+    if (tAb === 'Hydration' && isRain(ctx)) return true;
+    if (tAb === 'Leaf Guard' && isSun(ctx)) return true;
+    if (grounded && terrain === 'Misty') return true;
+    if (has(GRASS_STATUS, m) && tAb === 'Sap Sipper') return true;
+    if (kind === 'sleep') {
+      if (['Insomnia', 'Vital Spirit', 'Sweet Veil'].indexOf(tAb) >= 0) return true;
+      if (grounded && terrain === 'Electric') return true;
+    } else if (kind === 'burn') {
+      if (hasType('Fire')) return true;
+      if (['Water Veil', 'Water Bubble', 'Thermal Exchange', 'Flash Fire', 'Well-Baked Body'].indexOf(tAb) >= 0) return true;
+    } else if (kind === 'poison') {
+      if ((hasType('Poison') || hasType('Steel')) && ctx.ai.ability !== 'Corrosion') return true;
+      if (['Immunity', 'Pastel Veil'].indexOf(tAb) >= 0) return true;
+    } else if (kind === 'para') {
+      if (hasType('Electric')) return true;
+      if (m === 'Thunder Wave' && (hasType('Ground') || ['Volt Absorb', 'Motor Drive', 'Lightning Rod'].indexOf(tAb) >= 0)) return true;
+      if (tAb === 'Limber') return true;
+    }
+    return false;
+  }
+
+  function isRedundant(ctx, m) {
+    var ai = ctx.ai, tg = ctx.target, info = ctx.info(m), types = tg.types || [];
+    var tAb = has(IGNORE_ABILITY, ai.ability) ? '' : tg.ability;
+    var foe = isFoeStatus(m) && info.status;
+    var kind = statusKind(m);
+    var weather = ctx.field && ctx.field.weather, terrain = ctx.field && ctx.field.terrain;
+
+    // flag abilities
+    if (foe && tAb === 'Magic Bounce') return true;
+    if (foe && !has(HAZARD_MAX, m) && tAb === 'Good As Gold') return true;
+    if (foe && ai.ability === 'Prankster' && types.indexOf('Dark') >= 0) return true;
+    if (has(SOUND_STATUS, m) && tAb === 'Soundproof') return true;
+    if (has(WIND_STATUS, m) && (tAb === 'Wind Rider' || tAb === 'Wind Power')) return true;
+    if (has(POWDER, m) && (tAb === 'Overcoat' || types.indexOf('Grass') >= 0 || tg.item === 'Safety Goggles')) return true;
+    if (has(EXPLOSIONS, m) && tAb === 'Damp') return true;
+
+    // setup into Unaware / Haze / Clear Smog
+    if (isSetup(m) && (tAb === 'Unaware' || tg.moves.some(function (x) { return has(HAZE, x); }))) return true;
+    // protect / recovery / setup while at risk of a 2HKO
+    if ((has(PROTECT, m) || has(RECOVERY, m) || isSetup(m)) && atRiskOf2HKO(ctx)) return true;
+
+    // status moves
+    if (kind && statusBlocked(ctx, m, kind, tAb)) return true;
+
+    // hazards (Side tracks Stealth Rock and Spikes only)
+    if (has(HAZARD_MAX, m)) {
+      var layers = m === 'Stealth Rock' ? (ctx.hazards.sr ? 1 : 0) : m === 'Spikes' ? ctx.hazards.spikes : null;
+      if (layers !== null && layers >= HAZARD_MAX[m]) return true;
+    }
+
+    // weather / terrain redundancy
+    var weatherMove = {'Sunny Day': ['Sun', 'Harsh Sunshine'], 'Rain Dance': ['Rain', 'Heavy Rain'],
+      'Sandstorm': ['Sand'], 'Snowscape': ['Snow', 'Hail'], 'Hail': ['Snow', 'Hail']}[m];
+    if (weatherMove && (weatherMove.indexOf(weather) >= 0 || tAb === 'Air Lock' || tAb === 'Cloud Nine')) return true;
+    var terrainMove = {'Electric Terrain': 'Electric', 'Grassy Terrain': 'Grassy', 'Misty Terrain': 'Misty',
+      'Psychic Terrain': 'Psychic'}[m];
+    if (terrainMove && terrain === terrainMove) return true;
+
+    // phase / item swap
+    if (has(PHASE, m) && info.status && (tAb === 'Guard Dog' || tAb === 'Suction Cups' || tg.commander)) return true;
+    if (has(ITEM_SWAP, m)) {
+      if (m === 'Thief' && tAb === 'Unburden') return true;
+      if (['Sticky Hold', 'Multitype', 'RKS System'].indexOf(tAb) >= 0) return true;
+      var it = tg.item || '';
+      if (/ite( [XYZ])?$/.test(it) || / Z$/.test(it) || /^Choice /.test(it) ||
+        ['Assault Vest', 'Toxic Orb', 'Flame Orb', 'Sticky Barb', 'Ring Target', 'Black Sludge', 'Iron Ball',
+          'Macho Brace'].indexOf(it) >= 0) return true;
+    }
+
+    // miscellaneous
+    if ((m === 'Fake Out' || m === 'First Impression') && !ctx.firstTurn) return true;
+    if (m === 'Fake Out' && (tAb === 'Inner Focus' || tAb === 'Shield Dust')) return true;
+    if (info.priority > 0 && terrain === 'Psychic' && isGrounded(tg)) return true;
+    if (m === 'Belly Drum' || m === 'Clangorous Soul' || m === 'Fillet Away') {
+      if (ai.curHP < ai.maxHP / 2) return true;
+    }
+    if (m === 'Substitute' || m === 'Shed Tail') {
+      if (ai.curHP < ai.maxHP / 2 || tAb === 'Infiltrator') return true;
+    }
+    if (m === 'Leech Seed' && (types.indexOf('Grass') >= 0 || tAb === 'Magic Guard')) return true;
+    if ((m === 'Shell Smash' || m === 'Belly Drum') && totalPositive(ai.boosts) >= 6) return true;
+    if (m === 'Copycat' && ctx.firstTurn) return true;
+    if (m === 'Rest') {
+      var holds = ai.item === 'Chesto Berry' || ai.item === 'Lum Berry';
+      var sleepMove = ai.moves.indexOf('Sleep Talk') >= 0 || ai.moves.indexOf('Snore') >= 0;
+      var hydra = (ai.ability === 'Hydration' && isRain(ctx)) || (ai.ability === 'Leaf Guard' && isSun(ctx));
+      if (!(holds || sleepMove || hydra || ai.status || ai.curHP < ai.maxHP / 3)) return true;
+    }
+    if ((m === 'Taunt' || m === 'Attract' || m === 'Captivate') && tAb === 'Oblivious') return true;
+    if (m === 'Poltergeist' && !tg.item) return true;
+    if ((m === 'Follow Me' || m === 'Rage Powder' || m === 'Helping Hand') && !ctx.doubles) return true;
+    if ((m === 'Sucker Punch' || m === 'Thunderclap') && ctx.aiFaster) return true; // target slower than the user
+    return false;
+  }
+
+  function legalMoves(ctx) {
+    return ctx.ai.moves.filter(function (m) {
+      if (ctx.ai.disabled && ctx.ai.disabled.indexOf(m) >= 0) return false;
+      return !isRedundant(ctx, m);
     });
+  }
+
+  // ---------- shared clause helpers ----------
+  function freeTurn(ctx) { return !!ctx.freeTurn || ctx.target.status === 'slp'; }
+  function setupMoves(moves) {
+    var pure = moves.filter(function (m) { return has(SETUP, m); });
+    return pure.length ? pure : moves.filter(function (m) { return has(SETUP_DMG, m); });
+  }
+  function opponentCanSetupOrRecover(ctx) {
+    return ctx.target.moves.some(function (m) { return isSetup(m) || has(RECOVERY, m); });
+  }
+
+  // ---------- clauses ----------
+  function clause1() { return null; } // manual strategy: needs trainer data
+
+  // 2: 33% chance of setup on a free turn / paralyzed / frozen special attacker / burnt physical attacker
+  function clause2(ctx, moves) {
+    var tg = ctx.target, why = null;
+    if (freeTurn(ctx)) why = 'free turn';
+    else if (tg.status === 'par') why = 'target paralyzed';
+    else if (tg.status === 'frz' && isSpecialAttacker(ctx.ai)) why = 'target frozen, AI special attacker';
+    else if (tg.status === 'brn' && isPhysicalAttacker(ctx.ai)) why = 'target burnt, AI physical attacker';
+    if (!why) return null;
+    var sm = setupMoves(moves);
+    if (!sm.length) return null;
+    return uniform(names(sm), 2, 'setup (33%): ' + why, 1 / 3);
+  }
+
+  // 3: priority KO (strongest)
+  function clause3(ctx, moves) {
+    var kos = damagers(ctx, moves).filter(function (e) { return e.priority > 0 && e.dmg >= ctx.target.curHP; });
     if (!kos.length) return null;
     return uniform(maxBy(kos, 'dmg'), 3, 'priority move KOs');
   }
 
-  // ---------- clause 4: OHKO, else outspeed 2HKO ----------
-  // OHKO (vs current HP) counts whether or not the AI is faster.
-  // Several OHKOs: random pick, but moves without drawbacks win over ones with drawbacks.
-  // No OHKO and AI is faster: 2HKO (vs max HP) moves, strongest one.
+  // 4: OHKO (random, drawback-free preferred), else outspeed 2HKO (most damage)
   function clause4(ctx, moves) {
     var all = damagers(ctx, moves);
-
     var ohkos = all.filter(function (e) { return e.dmg >= ctx.target.curHP; });
     if (ohkos.length) {
       var clean = ohkos.filter(function (e) { return !hasDrawback(ctx, e.move); });
       return uniform(clean.length ? clean : ohkos, 4, 'OHKO');
     }
-
     if (ctx.aiFaster) {
-      var twoHKOs = all.filter(function (e) { return e.dmg * 2 >= ctx.target.maxHP; });
-      if (twoHKOs.length) return uniform(maxBy(twoHKOs, 'dmg'), 4, 'outspeed 2HKO (most damage)');
+      var two = all.filter(function (e) { return e.dmg * 2 >= ctx.target.maxHP; });
+      if (two.length) return uniform(maxBy(two, 'dmg'), 4, 'outspeed 2HKO (most damage)');
     }
     return null;
   }
 
-  // ---------- clause 11: strongest damaging move ----------
-  // Smart trainers skip this if nothing gets a 4HKO (vs max HP) and fall through to clause 12.
+  // 5: under 1/4 max HP -> strongest priority move
+  function clause5(ctx, moves) {
+    if (!(ctx.ai.curHP < ctx.ai.maxHP / 4)) return null;
+    var pri = damagers(ctx, moves).filter(function (e) { return e.priority > 0; });
+    if (!pri.length) return null;
+    return uniform(maxBy(pri, 'dmg'), 5, 'under 1/4 HP: strongest priority move');
+  }
+
+  function clause6() { return null; } // smart switch logic: not defined in the spec yet
+
+  // 7: at or below 50% HP -> recovery, else pivot, else self-destruct
+  function clause7(ctx, moves) {
+    if (!(ctx.ai.curHP <= ctx.ai.maxHP / 2)) return null;
+    if (ctx.ai.status !== 'tox') {
+      var rec = moves.filter(function (m) {
+        if (!has(RECOVERY, m)) return false;
+        if (has(SUN_RECOVERY, m) && ctx.field.weather && !isSun(ctx)) return false;
+        return true;
+      });
+      if (rec.length) return uniform(names(rec), 7, 'at/below 50% HP: recovery');
+    }
+    if (!ctx.lastMon) {
+      var piv = moves.filter(function (m) { return has(PIVOT, m); });
+      if (piv.length) return uniform(names(piv), 7, 'at/below 50% HP: pivot');
+      var boom = moves.filter(function (m) { return has(SELF_DESTRUCT, m); });
+      if (boom.length) return uniform(names(boom), 7, 'at/below 50% HP: self-destruct');
+    }
+    return null;
+  }
+
+  // 8: stop the opponent setting up
+  function clause8(ctx, moves) {
+    if (moves.indexOf('Taunt') >= 0 && opponentCanSetupOrRecover(ctx) && (ctx.aiFaster || freeTurn(ctx))) {
+      return [{move: 'Taunt', prob: 1, clause: 8, why: 'target has setup/recovery moves'}];
+    }
+    if (totalPositive(ctx.target.boosts) > 1) {
+      var haze = moves.filter(function (m) { return has(HAZE, m); });
+      if (haze.length) return uniform(names(haze), 8, 'target boosted: clear boosts');
+      var phase = moves.filter(function (m) { return has(PHASE, m); });
+      if (phase.length) return uniform(names(phase), 8, 'target boosted: phase it out');
+      if (!ctx.lastMon) {
+        var piv = moves.filter(function (m) { return has(PIVOT, m); });
+        if (piv.length) return uniform(names(piv), 8, 'target boosted: pivot');
+      }
+    }
+    return null;
+  }
+
+  // 9: setup when not at risk of a 2HKO
+  function clause9(ctx, moves) {
+    if (!survival(ctx)) return null;
+    var side = ctx.aiSide || {};
+    var screens = (side.isReflect && side.isLightScreen) || side.isAuroraVeil;
+    var boosts = totalPositive(ctx.ai.boosts), why = null;
+    if (ctx.firstTurn) why = "AI's first turn";
+    else if (freeTurn(ctx) && boosts < 2) why = 'free turn';
+    else if (screens && boosts < 2) why = 'protected by screens';
+    if (!why) return null;
+    var sm = setupMoves(moves);
+    if (!sm.length) return null;
+    return uniform(names(sm), 9, 'setup: ' + why);
+  }
+
+  // 10: status moves by score (base 5, minus an accuracy penalty)
+  function statusScore(ctx, m) {
+    var kind = statusKind(m), score = 5, tg = ctx.target, ai = ctx.ai;
+    var hex = ai.moves.indexOf('Hex') >= 0;
+    if (kind === 'sleep') score += 3 + (totalPositive(tg.boosts) > 0 ? 1 : 0);
+    else if (kind === 'burn') score += (isPhysicalAttacker(tg) ? 2 : 0) + (hex ? 1 : 0);
+    else if (kind === 'poison') {
+      score += 1 + (isBulky(tg) ? 2 : 0) + (hex || ai.ability === 'Merciless' ? 1 : 0);
+    } else if (kind === 'para') score += 1 + (ctx.aiFaster ? 0 : 2);
+    return score - (100 - statusAcc(m)) / 25;
+  }
+  function clause10(ctx, moves) {
+    var cands = moves.filter(function (m) { return statusKind(m); })
+      .map(function (m) { return {move: m, score: statusScore(ctx, m)}; })
+      .filter(function (e) { return e.score >= STATUS_MIN_SCORE; });
+    if (!cands.length) return null;
+    var best = maxBy(cands, 'score');
+    return uniform(best, 10, 'best status score (' + best[0].score.toFixed(2) + ')');
+  }
+
+  // 11: strongest damaging move (smart trainers need a 4HKO)
   function clause11(ctx, moves) {
     var all = damagers(ctx, moves);
     if (!all.length) return null;
@@ -125,47 +400,54 @@
     return uniform(best, 11, 'max damage');
   }
 
-  // ---------- redundancy filter (TODO: one predicate per spec section) ----------
-  var redundancyChecks = [
-    // function (ctx, moveName) -> true if move is useless/fails
-  ];
-  function legalMoves(ctx) {
-    return ctx.ai.moves.filter(function (m) {
-      if (ctx.ai.disabled && ctx.ai.disabled.indexOf(m) >= 0) return false;
-      return !redundancyChecks.some(function (check) { return check(ctx, m); });
-    });
+  function clause12() { return null; } // smart switch fallback: not defined yet
+
+  // 13: random move, preferring moves that pass the redundancy checks
+  function clause13(ctx, moves) {
+    var pool = moves.length ? moves : ctx.ai.moves;
+    if (!pool.length) return null;
+    return uniform(names(pool), 13, moves.length ? 'random legal move' : 'random move (all redundant)');
   }
 
-  // ---------- clauses (numbering: manual strategy = 1) ----------
   var clauses = [
-    { n: 1,  name: 'manual strategy',          run: function (ctx, moves) { return null; } },
-    { n: 2,  name: 'setup 33% triggers',       run: function (ctx, moves) { return null; } },
-    { n: 3, name: 'priority KO', run: clause3 },
-    { n: 4, name: 'OHKO / outspeed 2HKO', run: clause4 },
-    { n: 5,  name: '< 1/4 HP priority',        run: function (ctx, moves) { return null; } },
-    { n: 6,  name: 'smart switch logic',       run: function (ctx, moves) { return null; } },
-    { n: 7,  name: '<= 50% HP recover/pivot/boom', run: function (ctx, moves) { return null; } },
-    { n: 8,  name: 'prevent setup',            run: function (ctx, moves) { return null; } },
-    { n: 9,  name: 'setup',                    run: function (ctx, moves) { return null; } },
-    { n: 10, name: 'status scoring',           run: function (ctx, moves) { return null; } },
-    { n: 11, name: 'max damage', run: clause11 },
-    { n: 12, name: 'switch fallback',          run: function (ctx, moves) { return null; } },
-    { n: 13, name: 'random fallback',          run: function (ctx, moves) { return null; } }
+    {n: 1, name: 'manual strategy', run: clause1},
+    {n: 2, name: 'setup 33% triggers', run: clause2},
+    {n: 3, name: 'priority KO', run: clause3},
+    {n: 4, name: 'OHKO / outspeed 2HKO', run: clause4},
+    {n: 5, name: '< 1/4 HP priority', run: clause5},
+    {n: 6, name: 'smart switch logic', run: clause6},
+    {n: 7, name: '<= 50% HP recover/pivot/boom', run: clause7},
+    {n: 8, name: 'prevent setup', run: clause8},
+    {n: 9, name: 'setup', run: clause9},
+    {n: 10, name: 'status scoring', run: clause10},
+    {n: 11, name: 'max damage', run: clause11},
+    {n: 12, name: 'switch fallback', run: clause12},
+    {n: 13, name: 'random fallback', run: clause13}
   ];
 
+  // Returns {options: [{move, prob, clause, why}]} with probs summing to 1 (minus unwritten switch outcomes).
   function chooseMove(ctx) {
-    var moves = legalMoves(ctx);
-    for (var i = 0; i < clauses.length; i++) {
+    var moves = legalMoves(ctx), mass = 1, merged = {};
+    for (var i = 0; i < clauses.length && mass > 1e-9; i++) {
       var out = clauses[i].run(ctx, moves);
-      if (out && out.length) return { clause: clauses[i].n, name: clauses[i].name, options: out };
+      if (!out || !out.length) continue;
+      var used = sum(out.map(function (o) { return o.prob; }));
+      out.forEach(function (o) {
+        var key = o.clause + '|' + o.move;
+        if (!merged[key]) merged[key] = {move: o.move, prob: 0, clause: o.clause, why: o.why};
+        merged[key].prob += o.prob * mass;
+      });
+      mass *= (1 - used);
     }
-    return { clause: null, name: 'none', options: [] };
+    var options = Object.keys(merged).map(function (k) { return merged[k]; })
+      .sort(function (a, b) { return b.prob - a.prob; });
+    return {options: options};
   }
 
   var api = {
-    chooseMove: chooseMove, legalMoves: legalMoves, eighthRoll: eighthRoll,
+    chooseMove: chooseMove, legalMoves: legalMoves, isRedundant: isRedundant, eighthRoll: eighthRoll,
     isOHKO: isOHKO, is2HKO: is2HKO, survival: survival, atRiskOf2HKO: atRiskOf2HKO,
-    clauses: clauses, hasDrawback: hasDrawback, redundancyChecks: redundancyChecks
+    hasDrawback: hasDrawback, clauses: clauses
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.TrainerAI = api;

@@ -1736,8 +1736,14 @@
     <script type="text/javascript" src="./calc/calc.js?"></script>
     <div aria-label="Trainer AI prediction" class="main-result-group" role="region" id="aiResult">
         <div class="small-text">
-            <b id="aiResultHeader">Trainer AI predicted move</b>
-            <label style="margin-left: 1em;"><input type="checkbox" id="aiSmart" /> Smart trainer</label>
+            <label><input type="checkbox" id="aiEnabled" /> <b>Enable Trainer AI</b></label>
+            <span id="aiOptions" style="display: none; margin-left: 1em;">
+                <label><input type="checkbox" id="aiSmart" /> Smart trainer</label>
+                <label><input type="checkbox" id="aiFirstTurn" /> AI's first turn</label>
+                <label><input type="checkbox" id="aiFreeTurn" /> Free turn (Encore/recharge)</label>
+                <label><input type="checkbox" id="aiLastMon" /> AI's last Pok&eacute;mon</label>
+            </span>
+            <div><b id="aiResultHeader"></b></div>
             <div id="aiResultList"></div>
         </div>
     </div>

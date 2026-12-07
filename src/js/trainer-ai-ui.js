@@ -1,5 +1,6 @@
 // trainer-ai-ui.js — shows the Trainer AI's predicted move under the damage results.
 // Load AFTER index_randoms_controls.js and trainer-ai.js. The AI is the Pokemon in the #p2 box.
+// The whole feature is OFF until the "Enable Trainer AI" box is ticked.
 (function () {
 	var LOCKED = ["Outrage", "Petal Dance", "Thrash", "Raging Fury"];
 
@@ -18,6 +19,7 @@
 		return {
 			priority: move.priority || 0,
 			status: move.category === "Status",
+			category: move.category,
 			recoil: !!(move.recoil || move.hasCrashDamage || move.mindBlownRecoil || move.struggleRecoil),
 			selfDebuff: selfDebuffs(move.name, move),
 			locked: LOCKED.indexOf(move.name) >= 0
@@ -28,21 +30,33 @@
 		return poke.moves.filter(function (m) { return m.name && m.name !== "(No Move)"; });
 	}
 
+	function monInfo(p) {
+		var moves = realMoves(p);
+		return {
+			ability: p.ability, item: p.item, types: p.types.slice(), status: p.status || "",
+			boosts: p.boosts, stats: p.stats, level: p.level,
+			moves: moves.map(function (m) { return m.name; }),
+			moveCats: moves.map(function (m) { return m.category; }),
+			curHP: p.curHP(), maxHP: p.maxHP()
+		};
+	}
+
 	function buildCtx(p1, p2) {
-		var ai = {
-			ability: p2.ability, item: p2.item,
-			moves: realMoves(p2).map(function (m) { return m.name; }),
-			curHP: p2.curHP(), maxHP: p2.maxHP()
-		};
-		var target = {
-			ability: p1.ability, item: p1.item,
-			moves: realMoves(p1).map(function (m) { return m.name; }),
-			curHP: p1.curHP(), maxHP: p1.maxHP()
-		};
+		var ai = monInfo(p2), target = monInfo(p1);
+		// p2's view of the field: its own side is attackerSide, the player's side is defenderSide.
+		var field = createField().clone().swap();
 		var ctx = {
 			ai: ai, target: target,
 			aiFaster: p2.stats.spe > p1.stats.spe,
-			isSmart: $("#aiSmart").prop("checked")
+			isSmart: $("#aiSmart").prop("checked"),
+			firstTurn: $("#aiFirstTurn").prop("checked"),
+			freeTurn: $("#aiFreeTurn").prop("checked"),
+			lastMon: $("#aiLastMon").prop("checked"),
+			doubles: field.gameType !== "Singles",
+			field: {weather: field.weather, terrain: field.terrain},
+			aiSide: field.attackerSide,
+			// Side only tracks Stealth Rock and Spikes (no Toxic Spikes / Sticky Web).
+			hazards: {sr: field.defenderSide.isSR, spikes: field.defenderSide.spikes}
 		};
 		// The page already calculated every move both ways; look those results up by move name.
 		ctx.calc = function (attacker, defender, name) {
@@ -58,32 +72,36 @@
 			for (var i = 0; i < moves.length; i++) {
 				if (moves[i].name === name) return moveInfo(moves[i]);
 			}
-			return {priority: 0, status: true};
+			return {priority: 0, status: true, category: "Status"};
 		};
 		return ctx;
 	}
 
 	function renderAI() {
+		var enabled = $("#aiEnabled").prop("checked");
+		$("#aiOptions").toggle(enabled);
 		var $list = $("#aiResultList");
-		if (!$list.length || !damageResults) return;
+		$list.empty();
+		if (!enabled) return; // AI off: nothing is computed
+		if (!damageResults) return;
 		var p1 = damageResults[0][0].attacker;
 		var p2 = damageResults[1][0].attacker;
 		$("#aiResultHeader").text(p2.name + "'s predicted move");
-		$list.empty();
 		var out;
 		try {
 			out = TrainerAI.chooseMove(buildCtx(p1, p2));
 		} catch (e) {
 			$list.append($("<div>").text("AI error: " + e.message));
+			if (window.console) console.error(e);
 			return;
 		}
 		if (!out.options.length) {
-			$list.append($("<div>").text("No clause picked a move yet (later clauses aren't written)."));
+			$list.append($("<div>").text("No clause picked a move (switch logic isn't written yet)."));
 			return;
 		}
-		$list.append($("<div>").css("font-weight", "bold").text("Clause " + out.clause + ": " + out.name));
 		out.options.forEach(function (o) {
-			$list.append($("<div>").text(Math.round(o.prob * 100) + "%  " + o.move + "  (" + o.why + ")"));
+			$list.append($("<div>").text(
+				Math.round(o.prob * 100) + "%  " + o.move + "  (clause " + o.clause + ": " + o.why + ")"));
 		});
 	}
 
@@ -93,5 +111,6 @@
 		original.apply(this, arguments);
 		renderAI();
 	};
-	$("#aiSmart").change(renderAI);
+	$("#aiEnabled, #aiSmart, #aiFirstTurn, #aiFreeTurn, #aiLastMon").change(renderAI);
+	renderAI();
 })();
