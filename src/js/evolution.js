@@ -404,16 +404,24 @@ var EVOLUTION_ITEMS = {
 };
 
 $(function () {
-  var parent, kids, method, builtFrom;
+  var parent, kids, method, builtFrom, byName = {};
 
+  // Text shown under a species in the tray, e.g. "Lv 36 in Lost Islands/Grove of Dreams"
   function describe(e) {
     var lv = e.evoLevel ? "Lv " + e.evoLevel : "";
     var how = {
-      trade: "Trade", useItem: "Use " + e.evoItem, levelHold: "Level up holding " + e.evoItem,
-      levelMove: "Level up knowing " + e.evoMove, levelFriendship: "Friendship", levelExtra: "Level up", other: ""
+      trade: "Use Link Stone", useItem: "Use " + e.evoItem, levelHold: "Level up holding " + e.evoItem,
+      levelMove: e.evoMove ? "Level up knowing " + e.evoMove : "Level up",
+      levelFriendship: "Friendship", levelExtra: "Level up", other: ""
     }[e.evoType];
-    if (e.evoType === "trade" && e.evoItem) how += " holding " + e.evoItem;
-    return [how === undefined ? lv : how, e.evoCondition].filter(Boolean).join(" ") || lv;
+    // Trade evolutions use the Link Stone; ones that need an item say so ("Use Link Stone while holding King's Rock")
+    if (e.evoType === "trade" && e.evoItem) how += " while holding " + e.evoItem;
+    // Location only matters when this form can't be told apart by what it evolves from. Perrserker comes from
+    // Meowth-Galar (its own species), so it needs no location; Decidueye-Hisui comes from the same Dartrix as
+    // Decidueye, so it does.
+    var from = byName[e.prevo];
+    var where = e.evoRegion && !(from && from.baseSpecies) ? "in " + e.evoRegion : "";
+    return [how === undefined ? lv : how, e.evoCondition, where].filter(Boolean).join(" ") || lv;
   }
 
   function link(from, to, how) {
@@ -429,7 +437,7 @@ $(function () {
     if (builtFrom === live || (builtFrom && !Object.keys(live).length)) return;
     builtFrom = live; parent = {}; kids = {}; method = {};
     var list = Object.keys(live).map(function (id) { return live[id]; });
-    var byName = {};
+    byName = {};
     list.forEach(function (e) { byName[e.name] = e; });
     list.forEach(function (e) {
       if (e.prevo) link(e.prevo, e.name, describe(e));
