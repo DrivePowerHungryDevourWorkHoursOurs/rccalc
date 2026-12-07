@@ -1032,8 +1032,8 @@ $(function () {
     };
     window.tpEvolution[sideId] = {
       species: function () { return currentSpecies(parseSelected()); },
-      // Copy the set on screen onto another species and save it as that species' Box set.
-      // A Box Pokemon moves (old entry removed); a trainer/default set is only copied.
+      // Copy the set on screen onto another species. A Box Pokemon moves there (old entry removed);
+      // anything else is loaded as a temporary "Unsaved" set that is never written to storage.
       evolve: function (target) {
         var sel = parseSelected();
         var from = currentSpecies(sel);
@@ -1041,7 +1041,6 @@ $(function () {
         var isBox = sel.setName === BOX_NAME, stored = {};
         if (isBox) readBox().forEach(function (e) { if (e.species === sel.species) stored = e.set; });
         var set = readEdits(stored);
-        set.isCustomSet = true;
         // keep the same ability slot (1 / 2 / Hidden); custom abilities are left alone
         function abilities(name) {
           var live = typeof RC_LIVE !== "undefined" && RC_LIVE && gen === 9 && RC_LIVE[name.toLowerCase().replace(/[^a-z0-9]+/g, "")];
@@ -1055,10 +1054,19 @@ $(function () {
         });
         if (EVOLUTION_ITEMS[from] && set.item === EVOLUTION_ITEMS[from]) delete set.item;
         if (EVOLUTION_ITEMS[target]) set.item = EVOLUTION_ITEMS[target];
-        renameBoxEntry(isBox ? sel.species : null, target, set);
-        $("#p1 #importedSetsOptions, #p2 #importedSetsOptions").css("display", "inline");
+        var setName = isBox ? BOX_NAME : "Unsaved";
+        if (isBox) {
+          set.isCustomSet = true;
+          renameBoxEntry(sel.species, target, set);
+        } else {
+          delete set.isCustomSet;
+          allDexes().forEach(function (dex) {
+            dex[target] = dex[target] || {};
+            dex[target][setName] = set; // memory only: gone on refresh
+          });
+        }
         resetSync();
-        loadIntoSide({ species: target, setName: BOX_NAME });
+        loadIntoSide({ species: target, setName: setName });
         boxRefreshers.forEach(function (f) { f(); });
       }
     };
