@@ -60,13 +60,15 @@ $(function () {
 		return null;
 	}
 
+	// Theme-aware: uses the variables dark-theme.css defines; with it disabled the fallbacks are the light look.
 	$("<style>").text([
+		".ac-btn{--ac-bg:var(--button-color,#e6e6e6);--ac-text:var(--text,#222);--ac-panel:var(--fieldset-color,#f7f7f7);--ac-input:var(--background,#fff);--ac-line:color-mix(in srgb,var(--text,#222) 35%,transparent);--ac-line-hi:color-mix(in srgb,var(--text,#222) 65%,transparent);--ac-hover:color-mix(in srgb,var(--text,#222) 14%,transparent);--ac-sel:var(--button-selected,#cfe0ff)}",
 		".ac-btn{display:inline-block;vertical-align:middle;margin-left:6px;width:40px;height:40px;padding:0;",
-		"  background:#333;border:2px solid #555;border-radius:4px;cursor:pointer;box-shadow:none;",
-		"  color:#fff;font:bold 18px Verdana,sans-serif;line-height:1;text-shadow:none}",
-		".ac-btn:hover{background:#444;border-color:#999}",
+		"  background:var(--ac-bg);border:2px solid var(--ac-line);border-radius:4px;cursor:pointer;box-shadow:none;",
+		"  color:var(--ac-text);font:bold 18px Verdana,sans-serif;line-height:1;text-shadow:none}",
+		".ac-btn:hover{background:var(--ac-hover);border-color:var(--ac-line-hi)}",
 		".ac-btn.ac-off{opacity:.45;cursor:default}",
-		".ac-btn.ac-off:hover{background:#333;border-color:#555}"
+		".ac-btn.ac-off:hover{background:var(--ac-bg);border-color:var(--ac-line)}"
 	].join("\n")).appendTo("head");
 
 	$(".poke-info").each(function () {
