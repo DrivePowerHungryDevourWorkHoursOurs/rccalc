@@ -2571,7 +2571,7 @@ var TRAINER_SETS_SV = {
 },
 "Floette-Mega": {
   "Lvl 100 Champion Brad (Singles)": {
-    "slot": 3, "level": 100, "ability": "Flower Veil", "item": "Floettite", "nature": "Timid",
+    "slot": 3, "level": 100, "ability": "Fairy Aura", "item": "Floettite", "nature": "Timid",
     "ivs": {"hp":31,"at":0,"df":31,"sa":31,"sd":31,"sp":31},
     "evs": {"hp":4,"at":0,"df":0,"sa":252,"sd":0,"sp":252},
     "moves": ["Light of Ruin", "Psychic", "Hidden Power Ground", "Endeavor"]
