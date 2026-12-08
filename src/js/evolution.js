@@ -580,8 +580,11 @@ $(function () {
       if ($tray.find(".evo-no").length) {
         $tray.append($('<div class="evo-note"></div>').text("Greyed out: not available to " + s.name));
       }
+      // Keep it under the button that was pressed. On a phone the page is wider than the screen ($(window).width() is
+      // only the visible part), so clamping to that dragged the tray back to the left box; clamp to the whole page.
       var at = $btn.offset();
-      $tray.show().css({ top: at.top + 44, left: Math.max(4, Math.min(at.left - 20, $(window).width() - $tray.outerWidth() - 4)) });
+      var pageW = Math.max($(document).width(), $(window).width());
+      $tray.show().css({ top: at.top + 44, left: Math.max(4, Math.min(at.left - 20, pageW - $tray.outerWidth() - 4)) });
     });
 
     refresh();
