@@ -6,6 +6,7 @@
 // (e.g. the 33% setup roll) falls through to the later clauses.
 
 (function (root) {
+  var VERSION = 'r5 (manual strategies = clause 1)';
   var ROLL_INDEX = 7; // "the eighth roll": 8th of the 16 damage rolls (0-based index 7)
   var STATUS_MIN_SCORE = -Infinity; // spec gives no cutoff for the status clause
 
@@ -296,8 +297,8 @@
     var tg = ctx.target, why = null;
     if (freeTurn(ctx)) why = 'free turn';
     else if (tg.status === 'par') why = 'target paralyzed';
-    else if (tg.status === 'frz' && isSpecialAttacker(ctx.ai)) why = 'target frozen, AI special attacker';
-    else if (tg.status === 'brn' && isPhysicalAttacker(ctx.ai)) why = 'target burnt, AI physical attacker';
+    else if (tg.status === 'frz' && isSpecialAttacker(tg)) why = 'target frozen, target is a special attacker';
+    else if (tg.status === 'brn' && isPhysicalAttacker(tg)) why = 'target burnt, target is a physical attacker';
     if (!why) return null;
     var sm = setupMoves(moves);
     if (!sm.length) return null;
@@ -521,6 +522,7 @@
   }
 
   var api = {
+    version: VERSION,
     chooseMove: chooseMove, legalMoves: legalMoves, isRedundant: isRedundant, eighthRoll: eighthRoll,
     isOHKO: isOHKO, is2HKO: is2HKO, survival: survival, atRiskOf2HKO: atRiskOf2HKO,
     hasDrawback: hasDrawback, clauses: clauses

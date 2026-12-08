@@ -92,7 +92,7 @@
 		if (!damageResults) return;
 		var p1 = damageResults[0][0].attacker;
 		var p2 = damageResults[1][0].attacker;
-		$("#aiResultHeader").text(p2.name + "'s predicted move");
+		$("#aiResultHeader").text(p2.name + "'s predicted move  [AI file: " + (TrainerAI.version || "OLD BUILD - update trainer-ai.js") + "]");
 		var out;
 		try {
 			out = TrainerAI.chooseMove(buildCtx(p1, p2));
