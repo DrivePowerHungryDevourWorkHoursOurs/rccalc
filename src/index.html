@@ -108,21 +108,46 @@
                 <input class="result-move visually-hidden" type="radio" name="resultMove" id="resultMoveR1" aria-describedby="resultDamageR1" />
                 <label class="btn btn-xxxwide btn-top" for="resultMoveR1">Loading...</label>
                 <span id="resultDamageR1">??? - ???%</span>
+                <span id="resultMoveRateR1" class="resultMoveRateR" style="display: none; margin-left: 0.5em; font-weight: bold;"></span>
             </div>
             <div>
                 <input class="result-move visually-hidden" type="radio" name="resultMove" id="resultMoveR2" aria-describedby="resultDamageR2" />
                 <label class="btn btn-xxxwide btn-mid" for="resultMoveR2">Loading...</label>
                 <span id="resultDamageR2">??? - ???%</span>
+                <span id="resultMoveRateR2" class="resultMoveRateR" style="display: none; margin-left: 0.5em; font-weight: bold;"></span>
             </div>
             <div>
                 <input class="result-move visually-hidden" type="radio" name="resultMove" id="resultMoveR3" aria-describedby="resultDamageR3" />
                 <label class="btn btn-xxxwide btn-mid" for="resultMoveR3">Loading...</label>
                 <span id="resultDamageR3">??? - ???%</span>
+                <span id="resultMoveRateR3" class="resultMoveRateR" style="display: none; margin-left: 0.5em; font-weight: bold;"></span>
             </div>
             <div>
                 <input class="result-move visually-hidden" type="radio" name="resultMove" id="resultMoveR4" aria-describedby="resultDamageR4" />
                 <label class="btn btn-xxxwide btn-bottom" for="resultMoveR4">Loading...</label>
                 <span id="resultDamageR4">??? - ???%</span>
+                <span id="resultMoveRateR4" class="resultMoveRateR" style="display: none; margin-left: 0.5em; font-weight: bold;"></span>
+            </div>
+        </div>
+    </div>
+    <div id="aiOptionsAndDisclaims">
+        <div id="aiOptions" class="ai-options-subgroup" role="group" aria-label="Trainer AI options">
+            <div class="small-text">
+                <label><input class="calc-trigger" type="checkbox" id="enableAiOpt" /> <b>Enable Trainer AI</b></label>
+                <span id="aiOptionsBody" style="display: none;">
+                    <label><input class="calc-trigger" type="checkbox" id="smartTrainerAiOpt" /> Smart trainer</label>
+                    <label><input class="calc-trigger" type="checkbox" id="firstTurnOutAiOpt" /> AI's first turn</label>
+                    <label><input class="calc-trigger" type="checkbox" id="freeTurnAiOpt" /> Free turn (Encore/recharge)</label>
+                    <label><input class="calc-trigger" type="checkbox" id="lastMonAiOpt" /> AI's last Pok&eacute;mon</label>
+                    <label><input class="calc-trigger" type="checkbox" id="trickRoomAiOpt" /> Trick Room active</label>
+                    <label><input class="calc-trigger" type="checkbox" id="foeLastStatusAiOpt" /> Foe's last move was a status move</label>
+                    <label><input class="calc-trigger" type="checkbox" id="stickyWebAiOpt" /> Sticky Web on foe's side</label>
+                    <label>Toxic Spikes on foe's side
+                        <select class="calc-trigger" id="tSpikesAiOpt"><option value="0">0</option><option value="1">1</option><option value="2">2</option></select>
+                    </label>
+                    <label><input class="calc-trigger" type="checkbox" id="debugAiOpt" /> Debug info</label>
+                </span>
+                <div id="aiDebugOut" style="color: #999; font-size: smaller;"></div>
             </div>
         </div>
     </div>
@@ -1734,26 +1759,6 @@
     <script type="text/javascript" src="./calc/mechanics/gen3.js?"></script>
     <script type="text/javascript" src="./calc/mechanics/gen12.js?"></script>
     <script type="text/javascript" src="./calc/calc.js?"></script>
-    <div aria-label="Trainer AI prediction" class="main-result-group" role="region" id="aiResult">
-        <div class="small-text">
-            <label><input type="checkbox" id="aiEnabled" /> <b>Enable Trainer AI</b></label>
-            <span id="aiOptions" style="display: none; margin-left: 1em;">
-                <label><input type="checkbox" id="aiSmart" /> Smart trainer</label>
-                <label><input type="checkbox" id="aiFirstTurn" /> AI's first turn</label>
-                <label><input type="checkbox" id="aiFreeTurn" /> Free turn (Encore/recharge)</label>
-                <label><input type="checkbox" id="aiLastMon" /> AI's last Pok&eacute;mon</label>
-                <label><input type="checkbox" id="aiTrickRoom" /> Trick Room active</label>
-                <label><input type="checkbox" id="aiFoeStatusMove" /> Foe's last move was a status move</label>
-                <label><input type="checkbox" id="aiWeb" /> Sticky Web on foe's side</label>
-                <label><input type="checkbox" id="aiDebug" /> Debug info</label>
-                <label>Toxic Spikes on foe's side
-                    <select id="aiTSpikes"><option value="0">0</option><option value="1">1</option><option value="2">2</option></select>
-                </label>
-            </span>
-            <div><b id="aiResultHeader"></b></div>
-            <div id="aiResultList"></div>
-        </div>
-    </div>
     <script type="text/javascript" src="./calc/desc.js?"></script>
     <script type="text/javascript" src="./calc/result.js?"></script>
     <script type="text/javascript" src="./calc/adaptable.js?"></script>

@@ -6,7 +6,7 @@
 // (e.g. the 33% setup roll) falls through to the later clauses.
 
 (function (root) {
-  var VERSION = 'r6 (status moves read from move data)';
+  var VERSION = 'r7 (generateMoveDist port)';
   var ROLL_INDEX = 7; // "the eighth roll": 8th of the 16 damage rolls (0-based index 7)
   var STATUS_MIN_SCORE = -Infinity; // spec gives no cutoff for the status clause
 
@@ -537,8 +537,116 @@
     return lines;
   }
 
+  // ---------- calc adapter ----------
+  // Same entry point shape as the Run & Bun calc: generateMoveDist(damageResults, aiOptions) -> number[4],
+  // one probability per move slot of the AI (the Pokemon in the p2 box). damageResults[0] is the player's
+  // moves, damageResults[1] the AI's, exactly as the page's calculateAllMoves() produces them.
+  //
+  // aiOptions keys (checkbox ids on the page): smartTrainerAiOpt, firstTurnOutAiOpt, freeTurnAiOpt,
+  // lastMonAiOpt, trickRoomAiOpt, foeLastStatusAiOpt, stickyWebAiOpt, tSpikesAiOpt (0-2), debugAiOpt.
+  var LOCKED_MOVES = ['Outrage', 'Petal Dance', 'Thrash', 'Raging Fury'];
+
+  // The page's category dropdown only offers Physical/Special, so a Move built from it can report a status
+  // move as Physical. The calc's own move data is authoritative for "is this a status move".
+  function categoryOf(move) {
+    try {
+      if (typeof GENERATION !== 'undefined' && typeof calc !== 'undefined') {
+        var d = GENERATION.moves.get(calc.toID(move.name));
+        if (d && d.category === 'Status') return 'Status';
+      }
+    } catch (e) { /* fall through */ }
+    return move.category;
+  }
+  function selfDebuffs(move) {
+    try {
+      if (typeof GENERATION !== 'undefined' && typeof calc !== 'undefined') {
+        var d = GENERATION.moves.get(calc.toID(move.name));
+        var boosts = d && d.self && d.self.boosts;
+        if (boosts) return Object.keys(boosts).some(function (k) { return boosts[k] < 0; });
+      }
+    } catch (e) { /* fall through */ }
+    return !!move.dropsStats;
+  }
+  function moveInfoOf(move) {
+    var category = categoryOf(move);
+    return {
+      priority: move.priority || 0,
+      status: category === 'Status',
+      category: category,
+      recoil: !!(move.recoil || move.hasCrashDamage || move.mindBlownRecoil || move.struggleRecoil),
+      selfDebuff: selfDebuffs(move),
+      locked: LOCKED_MOVES.indexOf(move.name) >= 0
+    };
+  }
+  function isRealMove(move) { return move.name && move.name !== '(No Move)'; }
+  function monInfoOf(p, moveObjs) {
+    var real = moveObjs.filter(isRealMove);
+    return {
+      ability: p.ability, item: p.item, types: p.types.slice(), status: p.status || '',
+      boosts: p.boosts, stats: p.stats, level: p.level,
+      moves: real.map(function (m) { return m.name; }),
+      moveCats: real.map(categoryOf),
+      curHP: p.curHP(), maxHP: p.maxHP()
+    };
+  }
+
+  function buildCtx(damageResults, opt) {
+    var playerRes = damageResults[0], aiRes = damageResults[1];
+    var p1 = playerRes[0].attacker, p2 = aiRes[0].attacker;
+    var field = aiRes[0].field; // p2's view: attackerSide = the AI's side, defenderSide = the player's
+    var ai = monInfoOf(p2, aiRes.map(function (r) { return r.move; }));
+    var target = monInfoOf(p1, playerRes.map(function (r) { return r.move; }));
+    target.lastMoveStatus = !!opt.foeLastStatusAiOpt;
+    var trickRoom = !!opt.trickRoomAiOpt;
+    var ctx = {
+      ai: ai, target: target,
+      aiFaster: trickRoom ? p2.stats.spe < p1.stats.spe : p2.stats.spe > p1.stats.spe,
+      trickRoom: trickRoom,
+      isSmart: !!opt.smartTrainerAiOpt,
+      firstTurn: !!opt.firstTurnOutAiOpt,
+      freeTurn: !!opt.freeTurnAiOpt,
+      lastMon: !!opt.lastMonAiOpt,
+      doubles: field.gameType !== 'Singles',
+      field: {weather: field.weather, terrain: field.terrain},
+      aiSide: field.attackerSide,
+      // Side only tracks Stealth Rock and Spikes; Toxic Spikes and Sticky Web come from the options.
+      hazards: {
+        sr: field.defenderSide.isSR, spikes: field.defenderSide.spikes,
+        tspikes: +opt.tSpikesAiOpt || 0, web: !!opt.stickyWebAiOpt
+      }
+    };
+    function find(results, name) {
+      for (var i = 0; i < results.length; i++) if (results[i].move.name === name) return results[i];
+      throw new Error('TrainerAI: no calc result for ' + name);
+    }
+    ctx.calc = function (attacker, defender, name) {
+      return find(attacker === ai ? aiRes : playerRes, name);
+    };
+    ctx.info = function (name) {
+      for (var i = 0; i < aiRes.length; i++) if (aiRes[i].move.name === name) return moveInfoOf(aiRes[i].move);
+      return {priority: 0, status: true, category: 'Status'};
+    };
+    ctx.slots = aiRes.map(function (r) { return isRealMove(r.move) ? r.move.name : null; });
+    return ctx;
+  }
+
+  // Full analysis: per-slot distribution plus the clause/reason behind each option and debug lines.
+  function analyze(damageResults, aiOptions) {
+    var opt = aiOptions || {};
+    var ctx = buildCtx(damageResults, opt);
+    var out = chooseMove(ctx);
+    var dist = ctx.slots.map(function () { return 0; });
+    out.options.forEach(function (o) {
+      var slots = [];
+      ctx.slots.forEach(function (n, i) { if (n === o.move) slots.push(i); });
+      slots.forEach(function (i) { dist[i] += o.prob / slots.length; });
+    });
+    return {dist: dist, options: out.options, debug: opt.debugAiOpt ? debug(ctx) : []};
+  }
+  function generateMoveDist(damageResults, aiOptions) { return analyze(damageResults, aiOptions).dist; }
+
   var api = {
-    version: VERSION, debug: debug,
+    version: VERSION, debug: debug, analyze: analyze, generateMoveDist: generateMoveDist,
     chooseMove: chooseMove, legalMoves: legalMoves, isRedundant: isRedundant, eighthRoll: eighthRoll,
     isOHKO: isOHKO, is2HKO: is2HKO, survival: survival, atRiskOf2HKO: atRiskOf2HKO,
     hasDrawback: hasDrawback, clauses: clauses
