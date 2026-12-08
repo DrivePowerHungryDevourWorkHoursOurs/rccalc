@@ -15,11 +15,25 @@
 		return !!move.dropsStats;
 	}
 
+	// The page's category dropdown only offers Physical/Special, so a Move built from it can report a status
+	// move as Physical. The calc's own move data is authoritative for "is this a status move".
+	function dataCategory(move) {
+		try {
+			var d = GENERATION.moves.get(calc.toID(move.name));
+			if (d && d.category) return d.category;
+		} catch (e) { /* fall through */ }
+		return move.category;
+	}
+	function categoryOf(move) {
+		return dataCategory(move) === "Status" ? "Status" : move.category;
+	}
+
 	function moveInfo(move) {
+		var category = categoryOf(move);
 		return {
 			priority: move.priority || 0,
-			status: move.category === "Status",
-			category: move.category,
+			status: category === "Status",
+			category: category,
 			recoil: !!(move.recoil || move.hasCrashDamage || move.mindBlownRecoil || move.struggleRecoil),
 			selfDebuff: selfDebuffs(move.name, move),
 			locked: LOCKED.indexOf(move.name) >= 0
@@ -36,7 +50,7 @@
 			ability: p.ability, item: p.item, types: p.types.slice(), status: p.status || "",
 			boosts: p.boosts, stats: p.stats, level: p.level,
 			moves: moves.map(function (m) { return m.name; }),
-			moveCats: moves.map(function (m) { return m.category; }),
+			moveCats: moves.map(categoryOf),
 			curHP: p.curHP(), maxHP: p.maxHP()
 		};
 	}
@@ -93,9 +107,10 @@
 		var p1 = damageResults[0][0].attacker;
 		var p2 = damageResults[1][0].attacker;
 		$("#aiResultHeader").text(p2.name + "'s predicted move  [AI file: " + (TrainerAI.version || "OLD BUILD - update trainer-ai.js") + "]");
-		var out;
+		var out, ctx;
 		try {
-			out = TrainerAI.chooseMove(buildCtx(p1, p2));
+			ctx = buildCtx(p1, p2);
+			out = TrainerAI.chooseMove(ctx);
 		} catch (e) {
 			$list.append($("<div>").text("AI error: " + e.message));
 			if (window.console) console.error(e);
@@ -109,6 +124,11 @@
 			$list.append($("<div>").text(
 				Math.round(o.prob * 100) + "%  " + o.move + "  (clause " + o.clause + ": " + o.why + ")"));
 		});
+		if ($("#aiDebug").prop("checked")) {
+			var $dbg = $("<div>").css({color: "#999", marginTop: "0.5em", fontSize: "smaller"});
+			TrainerAI.debug(ctx).forEach(function (line) { $dbg.append($("<div>").text(line)); });
+			$list.append($dbg);
+		}
 	}
 
 	// Run after every normal calculation.
@@ -117,7 +137,7 @@
 		original.apply(this, arguments);
 		renderAI();
 	};
-	$("#aiEnabled, #aiSmart, #aiFirstTurn, #aiFreeTurn, #aiLastMon, #aiTrickRoom, #aiFoeStatusMove, #aiWeb, #aiTSpikes")
+	$("#aiEnabled, #aiSmart, #aiFirstTurn, #aiFreeTurn, #aiLastMon, #aiTrickRoom, #aiFoeStatusMove, #aiWeb, #aiTSpikes, #aiDebug")
 		.change(renderAI);
 	renderAI();
 })();

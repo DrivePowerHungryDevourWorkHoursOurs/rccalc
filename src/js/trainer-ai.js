@@ -6,7 +6,7 @@
 // (e.g. the 33% setup roll) falls through to the later clauses.
 
 (function (root) {
-  var VERSION = 'r5 (manual strategies = clause 1)';
+  var VERSION = 'r6 (status moves read from move data)';
   var ROLL_INDEX = 7; // "the eighth roll": 8th of the 16 damage rolls (0-based index 7)
   var STATUS_MIN_SCORE = -Infinity; // spec gives no cutoff for the status clause
 
@@ -521,8 +521,24 @@
     return {options: options};
   }
 
+  // Plain-text diagnostics for the UI's debug box.
+  function debug(ctx) {
+    var lines = [], legal = legalMoves(ctx);
+    lines.push('legal moves: ' + (legal.join(', ') || '(none)'));
+    lines.push('target HP ' + ctx.target.curHP + '/' + ctx.target.maxHP + ', AI HP ' + ctx.ai.curHP + '/' + ctx.ai.maxHP +
+      ', AI faster: ' + !!ctx.aiFaster + ', survival: ' + survival(ctx) + ' (worst hit on AI ' + worstHit(ctx) + ')');
+    lines.push('hazards on foe side: ' + JSON.stringify(ctx.hazards) + ', smart: ' + !!ctx.isSmart +
+      ', first turn: ' + !!ctx.firstTurn);
+    ctx.ai.moves.forEach(function (m) {
+      var info = ctx.info(m);
+      lines.push(m + ': status=' + !!info.status + ' category=' + info.category + ' priority=' + (info.priority || 0) +
+        ' damage(8th roll)=' + dmg(ctx, ctx.ai, ctx.target, m) + ' redundant=' + isRedundant(ctx, m));
+    });
+    return lines;
+  }
+
   var api = {
-    version: VERSION,
+    version: VERSION, debug: debug,
     chooseMove: chooseMove, legalMoves: legalMoves, isRedundant: isRedundant, eighthRoll: eighthRoll,
     isOHKO: isOHKO, is2HKO: is2HKO, survival: survival, atRiskOf2HKO: atRiskOf2HKO,
     hasDrawback: hasDrawback, clauses: clauses
