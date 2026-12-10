@@ -56,7 +56,10 @@
 		var p = createPokemon(name + " (" + setName + ")");
 		var isActive = name === active.name;
 		if (isActive) p.originalCurHP = active.curHP();
-		else if (parts[1] !== undefined) p.originalCurHP = Math.round(p.maxHP() * parseFloat(parts[1]) / 100);
+		else if (parts[1] !== undefined && !isNaN(parseFloat(parts[1]))) {
+			var pct = Math.min(100, Math.max(0, parseFloat(parts[1])));
+			p.originalCurHP = Math.round(p.maxHP() * pct / 100);
+		}
 		var foeField = damageResults[0][0].field, aiField = damageResults[1][0].field, side = aiField.attackerSide;
 		function run(a, d, move, field) {
 			var r = calc.calculate(GENERATION, a, d, move, field);
@@ -105,6 +108,37 @@
 		out.name = name;
 		return out;
 	}
+	// Per-Pokemon HP editor. Rows mirror the team text box ("Name:50"); editing a row rewrites that entry.
+	var editorKey = null;
+	function teamEntries() {
+		return $(".aiTeam").val().split(",").filter($.trim).map(function (e) {
+			var parts = $.trim(e).split(":");
+			return {name: $.trim(parts[0]), pct: parts[1] === undefined ? "" : $.trim(parts[1])};
+		});
+	}
+	function writeTeam() {
+		var parts = [];
+		$("#aiHpEditor .aiHpRow").each(function () {
+			var name = $(this).data("name"), v = $(this).find("input").val();
+			parts.push(name + (v !== "" && !isNaN(parseFloat(v)) ? ":" + parseFloat(v) : ""));
+		});
+		$(".aiTeam").val(parts.join(", ")).trigger("change");
+	}
+	function syncEditor(active) {
+		var entries = teamEntries(), key = entries.map(function (e) { return e.name; }).join("|");
+		if (key === editorKey) return;
+		editorKey = key;
+		var $ed = $("#aiHpEditor").empty();
+		if (!entries.length) return;
+		$ed.append($("<div>").text("Bench HP % (blank = full HP; the active Pokémon uses its real HP):"));
+		entries.forEach(function (e) {
+			var isActive = e.name === active.name;
+			var $in = $('<input type="number" min="0" max="100" step="1" size="4" style="width:4.5em">')
+				.val(isActive ? "" : e.pct).prop("disabled", isActive).on("input change", writeTeam);
+			$ed.append($('<div class="aiHpRow">').data("name", e.name)
+				.append($("<span>").text(e.name + ": ")).append($in).append(" %"));
+		});
+	}
 	function render() {
 		var $out = $("#aiSwitchOut").empty();
 		if (!$("#enableAiOpt").prop("checked") || !damageResults) return;
@@ -117,6 +151,7 @@
 		if (id.set !== lastSet) { lastSet = id.set; $(".aiTeam").val(autoTeam(id.set)); }
 		try {
 			var active = damageResults[1][0].attacker, foe = damageResults[0][0].attacker;
+			syncEditor(active);
 			var env = {mode: opt.switchModeAiOpt, trapped: opt.trappedAiOpt, foeHP: foe.curHP(), foeMaxHP: foe.maxHP()};
 			var list = $(".aiTeam").val().split(",").filter($.trim).map(function (e) {
 				return analyzeBench($.trim(e), id.set, active, foe, env, opt);
