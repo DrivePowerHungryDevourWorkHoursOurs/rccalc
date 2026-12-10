@@ -11,7 +11,10 @@
 			if (c.last.immune) add(1, "immune to last move");
 			if (c.last.fails) add(2, "last move fails");
 		}
-		if (c.maxHit < c.hp) add(2, "survives all moves");
+		// Survival flag (same as the move AI): HP > 1.1x the worst hit AND the worst hit < half max HP.
+		// A worst hit of 0 skips the check (counts as surviving).
+		var surv = c.maxHit === 0 || (c.hp > c.maxHit * 1.1 && c.maxHit < c.maxHP / 2);
+		if (surv) add(2, "survives all moves");
 		add(-c.rock / 2, "Stealth Rock");
 		add(-c.spikes / 3, "Spikes");
 		add(-c.tspikes / 2, "Toxic Spikes");
@@ -94,7 +97,7 @@
 			return {name: mv.name, dmg: res.dmg, priority: mv.priority || 0};
 		});
 		var c = {
-			active: isActive, hp: p.curHP(), last: last, maxHit: maxHit, moves: moves,
+			active: isActive, hp: p.curHP(), maxHP: p.maxHP(), last: last, maxHit: maxHit, moves: moves,
 			mega: /ite( [XY])?$/.test(p.item || "") && p.item !== "Eviolite",
 			rock: side.isSR && !boots && !guard ? rock : 0,
 			spikes: grounded && !boots && !guard ? side.spikes : 0,
