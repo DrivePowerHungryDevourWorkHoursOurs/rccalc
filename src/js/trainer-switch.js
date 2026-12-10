@@ -124,6 +124,12 @@
 	}
 	function syncEditor(setName, active) {
 		var names = Object.keys(setdex).filter(function (n) { return setdex[n][setName]; });
+		// Party order = the sets' "slot" numbers (same as the Trainer Party panel); ties keep dex order
+		names = names.map(function (n, i) {
+			var slot = setdex[n][setName].slot;
+			return {n: n, i: i, slot: slot == null ? 99 : slot};
+		}).sort(function (a, b) { return a.slot - b.slot || a.i - b.i; })
+			.map(function (e) { return e.n; });
 		var key = [setName, active.name].concat(names).join("|");
 		if (key === editorKey) return;
 		editorKey = key;
