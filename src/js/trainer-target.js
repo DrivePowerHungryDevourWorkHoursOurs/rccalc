@@ -31,6 +31,10 @@
 
 	function render() {
 		var $out = $(".aiTargetOut").empty();
+		// targeting only exists in doubles
+		var doubles = !!damageResults && damageResults[0][0].field.gameType !== "Singles";
+		$("#aiTargetBox").toggle(doubles && $("#enableAiOpt").prop("checked"));
+		if (!doubles) return;
 		if (!$("#enableAiOpt").prop("checked") || !damageResults || !saved.left || !saved.right) return;
 		try {
 			var l = score(saved.left, saved.right), r = score(saved.right, saved.left);

@@ -130,46 +130,76 @@
             </div>
         </div>
     </div>
+    <style>
+        #aiOptions { font-size: 12px; line-height: 1.3; }
+        #aiOptions .ai-row { display: flex; flex-wrap: wrap; gap: 2px 14px; align-items: center; margin: 3px 0; }
+        #aiOptions .ai-row > b { min-width: 4.5em; opacity: .75; font-weight: 600; }
+        #aiOptions label { white-space: nowrap; cursor: pointer; }
+        #aiOptions select, #aiOptions input[type=number] { font-size: 11px; padding: 0; }
+        #aiOptions details { margin: 4px 0; border-top: 1px solid rgba(128,128,128,.35); padding-top: 3px; }
+        #aiOptions summary { cursor: pointer; font-weight: 600; }
+        #aiOptions .ai-team { display: flex; flex-wrap: wrap; gap: 3px 6px; margin: 4px 0; }
+        #aiOptions .ai-chip { display: inline-flex; align-items: center; gap: 3px; border: 1px solid rgba(128,128,128,.5);
+            border-radius: 10px; padding: 1px 6px; }
+        #aiOptions .ai-chip.off { opacity: .45; }
+        #aiOptions .ai-chip input[type=number] { width: 3.2em; }
+        #aiOptions .ai-hint { opacity: .65; font-size: 11px; }
+        #aiSwitchOut div { margin-left: .8em; }
+    </style>
     <div id="aiOptionsAndDisclaims">
         <div id="aiOptions" class="ai-options-subgroup" role="group" aria-label="Trainer AI options">
             <div class="small-text">
                 <label><input class="calc-trigger" type="checkbox" id="enableAiOpt" /> <b>Enable Trainer AI</b></label>
                 <span id="aiOptionsBody" style="display: none;">
-                    <label><input class="calc-trigger" type="checkbox" id="smartTrainerAiOpt" /> Smart trainer</label>
-                    <label><input class="calc-trigger" type="checkbox" id="firstTurnOutAiOpt" /> AI's first turn</label>
-                    <label><input class="calc-trigger" type="checkbox" id="freeTurnAiOpt" /> Free turn (Encore/recharge)</label>
-                    <label><input class="calc-trigger" type="checkbox" id="lastMonAiOpt" /> AI's last Pok&eacute;mon</label>
-                    <label><input class="calc-trigger" type="checkbox" id="trickRoomAiOpt" /> Trick Room active</label>
-                    <label><input class="calc-trigger" type="checkbox" id="foeLastStatusAiOpt" /> Foe's last move was a status move</label>
-                    <label><input class="calc-trigger" type="checkbox" id="stickyWebAiOpt" /> Sticky Web on foe's side</label>
-                    <label>Toxic Spikes on foe's side
-                        <select class="calc-trigger" id="tSpikesAiOpt"><option value="0">0</option><option value="1">1</option><option value="2">2</option></select>
-                    </label>
-                    <label><input class="calc-trigger" type="checkbox" id="debugAiOpt" /> Debug info</label>
-<label><input class="calc-trigger" type="checkbox" id="foeSubAiOpt" /> Foe has Substitute</label>
-<label><input class="calc-trigger" type="checkbox" id="choiceLockedAiOpt" /> AI is choice locked</label>
-<label><input class="calc-trigger" type="checkbox" id="protectLastAiOpt" /> AI protected last turn</label>
-<label><input class="calc-trigger" type="checkbox" id="foeFirstTurnAiOpt" /> Foe's first turn</label>
-<label><input class="calc-trigger" type="checkbox" id="foeEncoredAiOpt" /> Foe is Encored</label>
-<label><input class="calc-trigger" type="checkbox" id="safeguardAiOpt" /> Foe has Safeguard</label>
-<label><input class="calc-trigger" type="checkbox" id="zMoveAiOpt" /> AI can use Z-Move</label>
-<label>Sucker Punch fails in a row <select class="calc-trigger" id="suckerFailsAiOpt"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
-<label>Spread moves Wide Guarded <select class="calc-trigger" id="wideGuardAiOpt"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+                    <div class="ai-row"><b>AI</b>
+                        <label><input class="calc-trigger" type="checkbox" id="smartTrainerAiOpt" /> Smart trainer</label>
+                        <label><input class="calc-trigger" type="checkbox" id="firstTurnOutAiOpt" /> First turn out</label>
+                        <label><input class="calc-trigger" type="checkbox" id="freeTurnAiOpt" /> Free turn (Encore/recharge)</label>
+                        <label><input class="calc-trigger" type="checkbox" id="lastMonAiOpt" /> Last Pok&eacute;mon</label>
+                        <label><input class="calc-trigger" type="checkbox" id="choiceLockedAiOpt" /> Choice locked</label>
+                        <label><input class="calc-trigger" type="checkbox" id="protectLastAiOpt" /> Protected last turn</label>
+                        <label><input class="calc-trigger" type="checkbox" id="zMoveAiOpt" /> Can Z-Move</label>
+                        <label>Sucker Punch fails <select class="calc-trigger" id="suckerFailsAiOpt"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+                        <label>Wide Guarded <select class="calc-trigger" id="wideGuardAiOpt"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+                    </div>
+                    <div class="ai-row"><b>Foe</b>
+                        <label><input class="calc-trigger" type="checkbox" id="foeFirstTurnAiOpt" /> First turn</label>
+                        <label><input class="calc-trigger" type="checkbox" id="foeLastStatusAiOpt" /> Last move was status</label>
+                        <label><input class="calc-trigger" type="checkbox" id="foeSubAiOpt" /> Has Substitute</label>
+                        <label><input class="calc-trigger" type="checkbox" id="foeEncoredAiOpt" /> Encored</label>
+                        <label><input class="calc-trigger" type="checkbox" id="safeguardAiOpt" /> Has Safeguard</label>
+                    </div>
+                    <div class="ai-row"><b>Field</b>
+                        <label><input class="calc-trigger" type="checkbox" id="trickRoomAiOpt" /> Trick Room</label>
+                        <label><input class="calc-trigger" type="checkbox" id="stickyWebAiOpt" /> Sticky Web (foe side)</label>
+                        <label>Toxic Spikes (foe side) <select class="calc-trigger" id="tSpikesAiOpt"><option value="0">0</option><option value="1">1</option><option value="2">2</option></select></label>
+                        <label><input class="calc-trigger" type="checkbox" id="debugAiOpt" /> Debug info</label>
+                    </div>
 
-<div>
-<label>Switch type <select class="calc-trigger" id="switchModeAiOpt"><option value="faint">Replacing fainted</option><option value="mid">Mid-turn</option><option value="hard">Uses the turn</option></select></label>
-<label>Foe's last move <select class="calc-trigger" id="foeLastMoveAiOpt"><option value="0">None</option><option value="1">Move 1</option><option value="2">Move 2</option><option value="3">Move 3</option><option value="4">Move 4</option></select></label>
-<label>Toxic Spikes on AI's side <select class="calc-trigger" id="aiTSpikesAiOpt"><option value="0">0</option><option value="1">1</option><option value="2">2</option></select></label>
-<label><input class="calc-trigger" type="checkbox" id="aiWebAiOpt" /> Sticky Web on AI's side</label>
-<label><input class="calc-trigger" type="checkbox" id="trappedAiOpt" /> AI is trapped</label>
-<label><input class="calc-trigger" type="checkbox" id="commanderAiOpt" /> Commander partner active</label>
-<label>AI team, in order (add :50 for 50% HP, :0 if fainted) <input type="text" class="aiTeam calc-trigger" size="60" /></label>
-<div id="aiHpEditor"></div>
-<div id="aiSwitchOut"></div>
-<div>Doubles targeting: <button type="button" class="aiLeft">Save Pok&eacute;mon 1 as left foe</button>
-<button type="button" class="aiRight">Save Pok&eacute;mon 1 as right foe</button> <span class="aiTargetOut"></span></div>
-</div>
+                    <details open>
+                        <summary>Switch-in prediction</summary>
+                        <div class="ai-row">
+                            <label>Switch type <select class="calc-trigger" id="switchModeAiOpt"><option value="faint">Replacing fainted</option><option value="mid">Mid-turn</option><option value="hard">Uses the turn</option></select></label>
+                            <label>Foe's last move <select class="calc-trigger" id="foeLastMoveAiOpt"><option value="0">None</option><option value="1">Move 1</option><option value="2">Move 2</option><option value="3">Move 3</option><option value="4">Move 4</option></select></label>
+                            <label><input class="calc-trigger" type="checkbox" id="trappedAiOpt" /> AI is trapped</label>
+                            <label><input class="calc-trigger" type="checkbox" id="commanderAiOpt" /> Commander partner active</label>
+                        </div>
+                        <div class="ai-row"><b>AI side</b>
+                            <label>Toxic Spikes <select class="calc-trigger" id="aiTSpikesAiOpt"><option value="0">0</option><option value="1">1</option><option value="2">2</option></select></label>
+                            <label><input class="calc-trigger" type="checkbox" id="aiWebAiOpt" /> Sticky Web</label>
+                        </div>
+                        <div class="ai-hint">Tick who is on the AI's team (HP % optional, blank = full). Forms that only appear after switching in (Megas, Primals, etc.) start unticked.</div>
+                        <input type="hidden" class="aiTeam calc-trigger" />
+                        <div id="aiHpEditor" class="ai-team"></div>
+                        <div id="aiSwitchOut"></div>
+                    </details>
 
+                    <div id="aiTargetBox" class="ai-row" style="display: none;"><b>Targeting</b>
+                        <span class="ai-hint">Doubles: save Pok&eacute;mon 1 as the</span>
+                        <button type="button" class="aiLeft">left foe</button>
+                        <button type="button" class="aiRight">right foe</button>
+                        <span class="aiTargetOut"></span>
+                    </div>
                 </span>
                 <div id="aiDebugOut" style="color: #999; font-size: smaller;"></div>
             </div>

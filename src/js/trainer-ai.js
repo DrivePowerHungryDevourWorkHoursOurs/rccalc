@@ -6,8 +6,9 @@
 // (e.g. the 33% setup roll) falls through to the later clauses.
 
 (function (root) {
-  var VERSION = 'r9 (AI damage rules)';
+  var VERSION = 'r10 (switch clauses 6 and 12)';
   var ROLL_INDEX = 7; // "the eighth roll": 8th of the 16 damage rolls (0-based index 7)
+  var SWITCHING = 'Switching';
   var STATUS_MIN_SCORE = -Infinity; // spec gives no cutoff for the status clause
 
   function set(a) { var o = {}; a.forEach(function (x) { o[x] = 1; }); return o; }
@@ -357,7 +358,19 @@
     return uniform(maxBy(pri, 'dmg'), 5, 'under 1/4 HP: strongest priority move');
   }
 
-  function clause6() { return null; } // smart switch logic: not defined in the spec yet
+  // Switch logic (clauses 6 and 12). The AI "selects" the pseudo-move 'Switching'.
+  // Shared requirements: smart trainer, the target has used at least 1 move (not its first turn out),
+  // and the AI has been out for more than 1 turn.
+  function switchReady(ctx) { return ctx.isSmart && !ctx.foeFirstTurn && !ctx.firstTurn; }
+  function positiveBoosts(ctx) {
+    var b = ctx.ai.boosts || {};
+    return Object.keys(b).reduce(function (n, k) { return n + Math.max(0, b[k] || 0); }, 0);
+  }
+  // 6: switch logic when the AI is hurt (< 67% HP) and has fewer than 2 total positive stat boosts
+  function clause6(ctx) {
+    if (!switchReady(ctx) || positiveBoosts(ctx) >= 2 || ctx.ai.curHP >= ctx.ai.maxHP * 0.67) return null;
+    return [{move: SWITCHING, prob: 1, clause: 6, why: 'smart trainer switch logic (HP < 67%, < 2 positive boosts)'}];
+  }
 
   // 7: at or below 50% HP -> recovery, else pivot, else self-destruct
   function clause7(ctx, moves) {
@@ -500,7 +513,11 @@
     return uniform(best, 11, 'max damage');
   }
 
-  function clause12() { return null; } // smart switch fallback: not defined yet
+  // 12: no move was chosen by now -> every move was deemed useless -> switch logic (Step 6 requirements minus HP/boosts)
+  function clause12(ctx) {
+    if (!switchReady(ctx)) return null;
+    return [{move: SWITCHING, prob: 1, clause: 12, why: 'no move selected: all moves deemed useless'}];
+  }
 
   // 13: random move, preferring moves that pass the redundancy checks
   function clause13(ctx, moves) {
@@ -719,7 +736,9 @@
       ctx.slots.forEach(function (n, i) { if (n === o.move) slots.push(i); });
       slots.forEach(function (i) { dist[i] += o.prob / slots.length; });
     });
-    return {dist: dist, options: out.options, debug: opt.debugAiOpt ? debug(ctx) : []};
+    var switching = sum(out.options.filter(function (o) { return o.move === SWITCHING; })
+      .map(function (o) { return o.prob; }));
+    return {dist: dist, switching: switching, options: out.options, debug: opt.debugAiOpt ? debug(ctx) : []};
   }
   function generateMoveDist(damageResults, aiOptions) { return analyze(damageResults, aiOptions).dist; }
 

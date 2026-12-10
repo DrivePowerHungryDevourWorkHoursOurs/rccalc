@@ -44,14 +44,9 @@
 	}
 	if (typeof module !== "undefined" && module.exports) { module.exports = {scoreSwitch: scoreSwitch, pick: pick}; return; }
 
-	var lastSet = null;
 	function parseSet(id) {
 		var m = /^(.*?) \((.*)\)$/.exec(id || "");
 		return m ? {species: m[1], set: m[2]} : null;
-	}
-	// every species that has a set with the same (trainer) name
-	function autoTeam(setName) {
-		return Object.keys(setdex).filter(function (n) { return setdex[n][setName]; }).join(", ");
 	}
 	function analyzeBench(entry, setName, active, foe, env, opt) {
 		var parts = entry.split(":"), name = parts[0].trim();
@@ -111,36 +106,55 @@
 		out.name = name;
 		return out;
 	}
-	// Per-Pokemon HP editor. Rows mirror the team text box ("Name:50"); editing a row rewrites that entry.
-	var editorKey = null;
-	function teamEntries() {
-		return $(".aiTeam").val().split(",").filter($.trim).map(function (e) {
-			var parts = $.trim(e).split(":");
-			return {name: $.trim(parts[0]), pct: parts[1] === undefined ? "" : $.trim(parts[1])};
-		});
+	// Team picker: one toggle chip per species that has a set under this trainer name, plus an optional HP %.
+	// The chips write the hidden .aiTeam input ("Name:50, Name, ...") that the rest of this file reads.
+	var editorKey = null, editorNames = [], teamState = {};
+	// Forms a Pokemon only turns into after it is out (Megas, Primals, Gmax, Hero/Busted/Blade, ...).
+	// The AI calculates the base form until then, so these start switched off.
+	var FORM_RE = /-(Mega(-[XYZ])?|Primal|Ultra|Gmax|Eternamax|Terastal|Stellar|Tera|Hero|Busted|Blade|Zen|Galar-Zen|School|Noice|Hangry|Gulping|Gorging|Pirouette|Ash|Complete|Sunshine|Sunny|Rainy|Snowy)$/;
+	function turnsIntoForm(name, setName) {
+		var item = setdex[name][setName].item || "";
+		return FORM_RE.test(name) || (/ite( [XY])?$/.test(item) && item !== "Eviolite") || /^(Red|Blue) Orb$/.test(item);
 	}
-	function writeTeam() {
-		var parts = [];
-		$("#aiHpEditor .aiHpRow").each(function () {
-			var name = $(this).data("name"), v = $(this).find("input").val();
-			parts.push(name + (v !== "" && !isNaN(parseFloat(v)) ? ":" + parseFloat(v) : ""));
+	function writeTeam(trigger) {
+		var st = teamState[editorKey.split("|")[0]], parts = [];
+		editorNames.forEach(function (n) {
+			var e = st[n];
+			if (!e.on && !e.active) return;
+			parts.push(n + (!e.active && e.pct !== "" && !isNaN(parseFloat(e.pct)) ? ":" + parseFloat(e.pct) : ""));
 		});
-		$(".aiTeam").val(parts.join(", ")).trigger("change");
+		$(".aiTeam").val(parts.join(", "));
+		if (trigger) $(".aiTeam").trigger("change");
 	}
-	function syncEditor(active) {
-		var entries = teamEntries(), key = entries.map(function (e) { return e.name; }).join("|");
+	function syncEditor(setName, active) {
+		var names = Object.keys(setdex).filter(function (n) { return setdex[n][setName]; });
+		var key = [setName, active.name].concat(names).join("|");
 		if (key === editorKey) return;
 		editorKey = key;
+		editorNames = names;
+		var st = teamState[setName] = teamState[setName] || {};
 		var $ed = $("#aiHpEditor").empty();
-		if (!entries.length) return;
-		$ed.append($("<div>").text("Bench HP % (blank = full HP; the active Pokémon uses its real HP):"));
-		entries.forEach(function (e) {
-			var isActive = e.name === active.name;
-			var $in = $('<input type="number" min="0" max="100" step="1" size="4" style="width:4.5em">')
-				.val(isActive ? "" : e.pct).prop("disabled", isActive).on("input change", writeTeam);
-			$ed.append($('<div class="aiHpRow">').data("name", e.name)
-				.append($("<span>").text(e.name + ": ")).append($in).append(" %"));
+		names.forEach(function (n) {
+			var e = st[n] = st[n] || {on: !turnsIntoForm(n, setName), pct: ""};
+			e.active = n === active.name;
+			var on = e.on || e.active;
+			var $chip = $('<span class="ai-chip">').toggleClass("off", !on);
+			var $cb = $('<input type="checkbox">').prop("checked", on).prop("disabled", e.active);
+			var $pct = $('<input type="number" min="0" max="100" step="1" placeholder="100" title="HP % (blank = full)">')
+				.val(e.active ? "" : e.pct).prop("disabled", e.active || !on).toggle(!e.active);
+			$cb.on("change", function () {
+				e.on = this.checked;
+				$chip.toggleClass("off", !e.on);
+				$pct.prop("disabled", !e.on);
+				writeTeam(true);
+			});
+			$pct.on("input change", function () { e.pct = $.trim($(this).val()); writeTeam(true); });
+			$chip.attr("title", e.active ? "Currently active (uses its real HP)" : turnsIntoForm(n, setName) ? "Turns into another form after switching in" : "")
+				.append($("<label>").append($cb).append(" " + n + (e.active ? " (active)" : "")))
+				.append($pct).append(e.active ? "" : "%");
+			$ed.append($chip);
 		});
+		writeTeam(false);
 	}
 	function render() {
 		var $out = $("#aiSwitchOut").empty();
@@ -151,10 +165,9 @@
 		});
 		var id = parseSet($("#p2 input.set-selector").val());
 		if (!id) return;
-		if (id.set !== lastSet) { lastSet = id.set; $(".aiTeam").val(autoTeam(id.set)); }
 		try {
 			var active = damageResults[1][0].attacker, foe = damageResults[0][0].attacker;
-			syncEditor(active);
+			syncEditor(id.set, active);
 			var env = {mode: opt.switchModeAiOpt, trapped: opt.trappedAiOpt, foeHP: foe.curHP(), foeMaxHP: foe.maxHP()};
 			var list = $(".aiTeam").val().split(",").filter($.trim).map(function (e) {
 				return analyzeBench($.trim(e), id.set, active, foe, env, opt);

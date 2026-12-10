@@ -76,20 +76,30 @@
 			return;
 		}
 
-		// percentages next to each of the AI's moves (same format as the Run & Bun calc)
+		// percentages next to each of the AI's moves (same format as the Run & Bun calc).
+		// When the switch logic (clause 6 or 12) takes everything, every move shows 0% and "Switching".
+		var sw = result.switching || 0, allSwitch = sw > 0.9999;
+		var swReasons = result.options.filter(function (o) { return o.move === "Switching"; }).map(function (o) {
+			return "Clause " + o.clause + ": " + o.why + " (" + (o.prob * 100).toFixed(2) + "%)";
+		});
 		result.dist.forEach(function (rate, i) {
 			var name = damageResults[1][i].move.name;
-			var reasons = result.options.filter(function (o) { return o.move === name; }).map(function (o) {
+			var real = name !== "(No Move)";
+			var reasons = allSwitch && real ? swReasons : result.options.filter(function (o) { return o.move === name; }).map(function (o) {
 				return "Clause " + o.clause + ": " + o.why + " (" + (o.prob * 100).toFixed(2) + "%)";
 			});
-			$("#resultMoveRateR" + (i + 1)).text((rate * 100).toFixed(2) + "%").attr("title", reasons.join("\n"));
+			var text = (allSwitch ? 0 : rate * 100).toFixed(2) + "%" + (allSwitch && real ? " Switching" : "");
+			$("#resultMoveRateR" + (i + 1)).text(text).attr("title", reasons.join("\n"));
 		});
 
 		var $dbg = $("#aiDebugOut").empty();
-		var total = result.dist.reduce(function (a, b) { return a + b; }, 0);
+		if (sw > 0.0001 && !allSwitch) {
+			$dbg.append($("<div>").css("font-weight", "bold").attr("title", swReasons.join("\n"))
+				.text("Switching: " + (sw * 100).toFixed(2) + "% (moves above are the rest)"));
+		}
+		var total = result.dist.reduce(function (a, b) { return a + b; }, 0) + sw;
 		if (total < 0.9999) {
-			$dbg.append($("<div>").text((100 - total * 100).toFixed(2) + "% not shown: no clause picked a move " +
-				"(switch logic isn't written yet)."));
+			$dbg.append($("<div>").text((100 - total * 100).toFixed(2) + "% not shown: no clause picked a move."));
 		}
 		if (aiOptions.debugAiOpt) {
 			$dbg.append($("<div>").text("AI file: " + (TrainerAI.version || "OLD BUILD - update trainer-ai.js")));
