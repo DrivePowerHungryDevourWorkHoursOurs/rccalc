@@ -33,14 +33,10 @@
 		}
 		return {score: s, why: why};
 	}
-	// Highest score above 0 (0 allowed if forced); ties go to team order.
-	// A forced switch with only negative scores still has to send something.
-	function pick(list, forced) {
-		var best = null;
-		list.forEach(function (e) {
-			if (e.score !== -10 && (!best || e.score > best.score)) best = e;
-		});
-		return best && (forced || best.score > 0) ? best : null;
+	// Team order: the first Pokemon in the list that can switch in (scores are shown for reference only).
+	function pick(list) {
+		for (var i = 0; i < list.length; i++) if (list[i].score !== -10) return list[i];
+		return null;
 	}
 	if (typeof module !== "undefined" && module.exports) { module.exports = {scoreSwitch: scoreSwitch, pick: pick}; return; }
 
@@ -172,7 +168,7 @@
 			var list = $(".aiTeam").val().split(",").filter($.trim).map(function (e) {
 				return analyzeBench($.trim(e), id.set, active, foe, env, opt);
 			});
-			var best = pick(list, env.mode === "faint");
+			var best = pick(list);
 			$out.append($("<b>").text("Switch-in: " + (best ? best.name : "none")));
 			list.forEach(function (e) {
 				$out.append($("<div>").text(e.name + ": " + +e.score.toFixed(2) + " (" + e.why.join(", ") + ")"));
