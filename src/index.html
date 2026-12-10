@@ -146,6 +146,29 @@
                         <select class="calc-trigger" id="tSpikesAiOpt"><option value="0">0</option><option value="1">1</option><option value="2">2</option></select>
                     </label>
                     <label><input class="calc-trigger" type="checkbox" id="debugAiOpt" /> Debug info</label>
+<label><input class="calc-trigger" type="checkbox" id="foeSubAiOpt" /> Foe has Substitute</label>
+<label><input class="calc-trigger" type="checkbox" id="choiceLockedAiOpt" /> AI is choice locked</label>
+<label><input class="calc-trigger" type="checkbox" id="protectLastAiOpt" /> AI protected last turn</label>
+<label><input class="calc-trigger" type="checkbox" id="foeFirstTurnAiOpt" /> Foe's first turn</label>
+<label><input class="calc-trigger" type="checkbox" id="foeEncoredAiOpt" /> Foe is Encored</label>
+<label><input class="calc-trigger" type="checkbox" id="safeguardAiOpt" /> Foe has Safeguard</label>
+<label><input class="calc-trigger" type="checkbox" id="zMoveAiOpt" /> AI can use Z-Move</label>
+<label>Sucker Punch fails in a row <select class="calc-trigger" id="suckerFailsAiOpt"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+<label>Spread moves Wide Guarded <select class="calc-trigger" id="wideGuardAiOpt"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+
+<div>
+<label>Switch type <select class="calc-trigger" id="switchModeAiOpt"><option value="faint">Replacing fainted</option><option value="mid">Mid-turn</option><option value="hard">Uses the turn</option></select></label>
+<label>Foe's last move <select class="calc-trigger" id="foeLastMoveAiOpt"><option value="0">None</option><option value="1">Move 1</option><option value="2">Move 2</option><option value="3">Move 3</option><option value="4">Move 4</option></select></label>
+<label>Toxic Spikes on AI's side <select class="calc-trigger" id="aiTSpikesAiOpt"><option value="0">0</option><option value="1">1</option><option value="2">2</option></select></label>
+<label><input class="calc-trigger" type="checkbox" id="aiWebAiOpt" /> Sticky Web on AI's side</label>
+<label><input class="calc-trigger" type="checkbox" id="trappedAiOpt" /> AI is trapped</label>
+<label><input class="calc-trigger" type="checkbox" id="commanderAiOpt" /> Commander partner active</label>
+<label>AI team, in order (add :50 for 50% HP, :0 if fainted) <input type="text" class="aiTeam calc-trigger" size="60" /></label>
+<div id="aiSwitchOut"></div>
+<div>Doubles targeting: <button type="button" class="aiLeft">Save Pok&eacute;mon 1 as left foe</button>
+<button type="button" class="aiRight">Save Pok&eacute;mon 1 as right foe</button> <span class="aiTargetOut"></span></div>
+</div>
+
                 </span>
                 <div id="aiDebugOut" style="color: #999; font-size: smaller;"></div>
             </div>
@@ -1769,6 +1792,8 @@
     <script type="text/javascript" src="./js/moveset_import.js?"></script>
     <script type="text/javascript" src="./js/trainer-ai.js"></script>
     <script type="text/javascript" src="./js/trainer-ai-ui.js"></script>
+    <script type="text/javascript" src="./js/trainer-switch.js"></script>
+    <script type="text/javascript" src="./js/trainer-target.js"></script>
     <script type="text/javascript" src="./js/trainer-party.js"></script>
     <script type="text/javascript" src="./js/field-notes.js"></script>
     <script type="text/javascript" src="./js/item-bag.js"></script>

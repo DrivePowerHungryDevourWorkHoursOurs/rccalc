@@ -6,7 +6,7 @@
 // (e.g. the 33% setup roll) falls through to the later clauses.
 
 (function (root) {
-  var VERSION = 'r7 (generateMoveDist port)';
+  var VERSION = 'r9 (AI damage rules)';
   var ROLL_INDEX = 7; // "the eighth roll": 8th of the 16 damage rolls (0-based index 7)
   var STATUS_MIN_SCORE = -Infinity; // spec gives no cutoff for the status clause
 
@@ -60,6 +60,11 @@
   var REDIRECT = set(['Follow Me', 'Rage Powder', 'Spotlight']);
   var TEAM_SUPPORT = set(['Coaching', 'Dragon Cheer', 'Ally Switch']);
 
+  var Z_SETUP = set(['Happy Hour', 'Hold Hands', 'Conversion', 'Celebrate']);
+  var BULLET = set(['Aura Sphere', 'Shadow Ball', 'Sludge Bomb', 'Focus Blast', 'Energy Ball', 'Pollen Puff', 'Pyro Ball']);
+  var CHARGE = set(['Solar Beam', 'Solar Blade', 'Meteor Beam', 'Electro Shot', 'Sky Attack', 'Skull Bash', 'Razor Wind', 'Fly', 'Dig', 'Dive', 'Bounce', 'Phantom Force', 'Shadow Force', 'Freeze Shock', 'Ice Burn', 'Geomancy', 'Sky Drop']);
+  var SPREAD = set(['Earthquake', 'Rock Slide', 'Heat Wave', 'Surf', 'Discharge', 'Lava Plume', 'Sludge Wave', 'Dazzling Gleam', 'Blizzard', 'Muddy Water', 'Eruption', 'Water Spout', 'Hyper Voice', 'Icy Wind', 'Electroweb', 'Bulldoze', 'Snarl', 'Make It Rain', 'Glacial Lance', 'Astral Barrage', 'Breaking Swipe']);
+
   function statusKind(m) {
     if (has(SLEEP, m)) return 'sleep';
     if (has(BURN, m)) return 'burn';
@@ -94,7 +99,9 @@
       }, 0);
     }
     if (d.length < 16) return sum(d);
-    return d[ROLL_INDEX];
+    // some calc versions list one hit's rolls and apply the hit count in range()
+    var hits = result.move && result.move.hits > 1 && d[15] && result.range ? Math.round(result.range()[1] / d[15]) : 1;
+    return d[ROLL_INDEX] * (hits || 1);
   }
   function dmg(ctx, attacker, defender, moveName) {
     return eighthRoll(ctx.calc(attacker, defender, moveName));
@@ -206,9 +213,23 @@
     if (has(EXPLOSIONS, m) && tAb === 'Damp') return true;
 
     // setup into Unaware / Haze / Clear Smog
-    if (isSetup(m) && (tAb === 'Unaware' || tg.moves.some(function (x) { return has(HAZE, x); }))) return true;
+    if (has(SETUP, m) && (tAb === 'Unaware' || tg.moves.some(function (x) { return has(HAZE, x); }))) return true;
     // protect / recovery / setup while at risk of a 2HKO
-    if ((has(PROTECT, m) || has(RECOVERY, m) || isSetup(m)) && atRiskOf2HKO(ctx)) return true;
+    if ((has(PROTECT, m) || has(RECOVERY, m) || has(SETUP, m)) && atRiskOf2HKO(ctx)) return true;
+
+    // calc says 0: type / ability / item immunity, redirect abilities, primal weather
+    if (!info.status && dmg(ctx, ai, tg, m) === 0) return true;
+    if (has(BULLET, m) && tAb === 'Bulletproof') return true;
+    if (has(GRASS_STATUS, m) && tAb === 'Sap Sipper') return true;
+    if (info.status && ctx.choiceLocked && m !== 'Trick' && m !== 'Switcheroo') return true;
+    if (info.status && ctx.foeSub && isFoeStatus(m) && !has(HAZARD_MAX, m) && !has(SOUND_STATUS, m) &&
+      ai.ability !== 'Infiltrator') return true;
+    if ((m === 'Protect' || m === 'Detect' || has(PROTECT, m) && m !== 'Wide Guard' && m !== 'Quick Guard') &&
+      ctx.protectedLast) return true;
+    if (m === 'Encore' && (ctx.foeFirstTurn || ctx.foeEncored)) return true;
+    if (info.type === 'Fire' && tg.moves.indexOf('Powder') >= 0) return true;
+    if (has(CHARGE, m) && tg.moves.some(function (x) { return has(PROTECT, x); })) return true;
+    if (kind && (ctx.safeguard || tAb === 'Flower Veil' && types.indexOf('Grass') >= 0)) return true;
 
     // status moves
     if (kind && statusBlocked(ctx, m, kind, tAb)) return true;
@@ -243,9 +264,10 @@
       if (m === 'Thief' && tAb === 'Unburden') return true;
       if (['Sticky Hold', 'Multitype', 'RKS System'].indexOf(tAb) >= 0) return true;
       var it = tg.item || '';
-      if (/ite( [XYZ])?$/.test(it) || / Z$/.test(it) || /^Choice /.test(it) ||
+      if (/ite( [XYZ])?$/.test(it) && it !== 'Eviolite' || / Z$/.test(it) || /^Choice /.test(it) ||
         ['Assault Vest', 'Toxic Orb', 'Flame Orb', 'Sticky Barb', 'Ring Target', 'Black Sludge', 'Iron Ball',
-          'Macho Brace'].indexOf(it) >= 0) return true;
+          'Macho Brace', 'Power Weight', 'Power Bracer', 'Power Belt', 'Power Lens', 'Power Band',
+          'Power Anklet'].indexOf(it) >= 0) return true;
     }
 
     // miscellaneous
@@ -282,9 +304,9 @@
   }
 
   // ---------- shared clause helpers ----------
-  function freeTurn(ctx) { return !!ctx.freeTurn || ctx.target.status === 'slp'; }
-  function setupMoves(moves) {
-    var pure = moves.filter(function (m) { return has(SETUP, m); });
+  function freeTurn(ctx) { return !!ctx.freeTurn || !!ctx.foeEncored || ctx.target.status === 'slp'; }
+  function setupMoves(moves, canZ) {
+    var pure = moves.filter(function (m) { return has(SETUP, m) || canZ && has(Z_SETUP, m); });
     return pure.length ? pure : moves.filter(function (m) { return has(SETUP_DMG, m); });
   }
   function opponentCanSetupOrRecover(ctx) {
@@ -300,7 +322,7 @@
     else if (tg.status === 'frz' && isSpecialAttacker(tg)) why = 'target frozen, target is a special attacker';
     else if (tg.status === 'brn' && isPhysicalAttacker(tg)) why = 'target burnt, target is a physical attacker';
     if (!why) return null;
-    var sm = setupMoves(moves);
+    var sm = setupMoves(moves, ctx.canZ);
     if (!sm.length) return null;
     return uniform(names(sm), 2, 'setup (33%): ' + why, 1 / 3);
   }
@@ -385,7 +407,7 @@
     else if (freeTurn(ctx) && boosts < 2) why = 'free turn';
     else if (screens && boosts < 2) why = 'protected by screens';
     if (!why) return null;
-    var sm = setupMoves(moves);
+    var sm = setupMoves(moves, ctx.canZ);
     if (!sm.length) return null;
     return uniform(names(sm), 9, 'setup: ' + why);
   }
@@ -472,7 +494,8 @@
   function clause11(ctx, moves) {
     var all = damagers(ctx, moves);
     if (!all.length) return null;
-    var best = maxBy(all, 'dmg');
+    var clean = all.filter(function (e) { return e.dmg >= ctx.target.curHP && !hasDrawback(ctx, e.move); });
+    var best = maxBy(clean.length ? clean : all, 'dmg');
     if (ctx.isSmart && best[0].dmg * 4 < ctx.target.maxHP) return null;
     return uniform(best, 11, 'max damage');
   }
@@ -504,21 +527,43 @@
 
   // Returns {options: [{move, prob, clause, why}]} with probs summing to 1 (minus unwritten switch outcomes).
   function chooseMove(ctx) {
-    var moves = legalMoves(ctx), mass = 1, merged = {};
+    var penalties = [[ctx.suckerFails, function (m) { return m === 'Sucker Punch' || m === 'Thunderclap'; }],
+      [ctx.wideGuards, function (m) { return has(SPREAD, m); }]];
+    function mix(moves, i) {
+      if (i === penalties.length) return runClauses(ctx, moves);
+      var rest = moves.filter(function (m) { return !penalties[i][1](m); });
+      var f = Math.max(0, 1 - (penalties[i][0] || 0) / 3);
+      if (rest.length === moves.length || f === 1 || !rest.length) return mix(moves, i + 1);
+      var out = [];
+      [[moves, f], [rest, 1 - f]].forEach(function (v) {
+        if (v[1] > 0) mix(v[0], i + 1).forEach(function (o) {
+          out.push({move: o.move, prob: o.prob * v[1], clause: o.clause, why: o.why});
+        });
+      });
+      return out;
+    }
+    var merged = {};
+    mix(legalMoves(ctx), 0).forEach(function (o) {
+      var key = o.clause + '|' + o.move;
+      if (!merged[key]) merged[key] = {move: o.move, prob: 0, clause: o.clause, why: o.why};
+      merged[key].prob += o.prob;
+    });
+    var options = Object.keys(merged).map(function (k) { return merged[k]; })
+      .sort(function (a, b) { return b.prob - a.prob; });
+    return {options: options};
+  }
+  function runClauses(ctx, moves) {
+    var mass = 1, all = [];
     for (var i = 0; i < clauses.length && mass > 1e-9; i++) {
       var out = clauses[i].run(ctx, moves);
       if (!out || !out.length) continue;
       var used = sum(out.map(function (o) { return o.prob; }));
       out.forEach(function (o) {
-        var key = o.clause + '|' + o.move;
-        if (!merged[key]) merged[key] = {move: o.move, prob: 0, clause: o.clause, why: o.why};
-        merged[key].prob += o.prob * mass;
+        all.push({move: o.move, prob: o.prob * mass, clause: o.clause, why: o.why});
       });
       mass *= (1 - used);
     }
-    var options = Object.keys(merged).map(function (k) { return merged[k]; })
-      .sort(function (a, b) { return b.prob - a.prob; });
-    return {options: options};
+    return all;
   }
 
   // Plain-text diagnostics for the UI's debug box.
@@ -573,7 +618,9 @@
       priority: move.priority || 0,
       status: category === 'Status',
       category: category,
-      recoil: !!(move.recoil || move.hasCrashDamage || move.mindBlownRecoil || move.struggleRecoil),
+      type: move.type,
+      recoil: !!(move.recoil || move.hasCrashDamage || move.mindBlownRecoil || move.struggleRecoil ||
+        ['Mind Blown', 'Chloroblast', 'Steel Beam', 'High Jump Kick', 'Jump Kick'].indexOf(move.name) >= 0),
       selfDebuff: selfDebuffs(move),
       locked: LOCKED_MOVES.indexOf(move.name) >= 0
     };
@@ -588,6 +635,32 @@
       moveCats: real.map(categoryOf),
       curHP: p.curHP(), maxHP: p.maxHP()
     };
+  }
+
+  // The AI's own view of its damage: no crits, minimum hits, Protean STAB, charge penalty, Substitute.
+  function aiDamage(attacker, defender, move, field, foeSub) {
+    var data = GENERATION.moves.get(calc.toID(move.name)) || {};
+    var mv = move.clone(), user = attacker, multi = data.multihit;
+    mv.isCrit = false;
+    if (multi) {
+      var max = Array.isArray(multi) ? multi[1] : multi;
+      var min = Array.isArray(multi) ? multi[0] : data.multiaccuracy ? 1 : multi;
+      if (attacker.item === 'Loaded Dice' && max > 3) min = Math.max(min, 4);
+      mv.hits = attacker.ability === 'Skill Link' ? max : min;
+    }
+    if (attacker.ability === 'Protean' || attacker.ability === 'Libero') {
+      user = attacker.clone();
+      user.species = Object.assign({}, user.species, {types: [mv.type]});
+      user.types = [mv.type];
+    }
+    var d = eighthRoll(calc.calculate(GENERATION, user, defender, mv, field));
+    var n = move.name, w = field.weather || '';
+    var skips = attacker.item === 'Power Herb' || /^Solar /.test(n) && /Sun/.test(w) ||
+      n === 'Electro Shot' && /Rain/.test(w);
+    if (has(CHARGE, n) && !skips) d = d / 1.5;
+    var bypass = attacker.ability === 'Infiltrator' || !!(data.flags && data.flags.sound);
+    if (foeSub && !bypass && d < Math.floor(defender.maxHP() / 4)) d = 0;
+    return d;
   }
 
   function buildCtx(damageResults, opt) {
@@ -606,6 +679,9 @@
       firstTurn: !!opt.firstTurnOutAiOpt,
       freeTurn: !!opt.freeTurnAiOpt,
       lastMon: !!opt.lastMonAiOpt,
+      foeSub: !!opt.foeSubAiOpt, choiceLocked: !!opt.choiceLockedAiOpt, protectedLast: !!opt.protectLastAiOpt,
+      foeFirstTurn: !!opt.foeFirstTurnAiOpt, foeEncored: !!opt.foeEncoredAiOpt, safeguard: !!opt.safeguardAiOpt,
+      canZ: !!opt.zMoveAiOpt, suckerFails: +opt.suckerFailsAiOpt || 0, wideGuards: +opt.wideGuardAiOpt || 0,
       doubles: field.gameType !== 'Singles',
       field: {weather: field.weather, terrain: field.terrain},
       aiSide: field.attackerSide,
@@ -620,7 +696,9 @@
       throw new Error('TrainerAI: no calc result for ' + name);
     }
     ctx.calc = function (attacker, defender, name) {
-      return find(attacker === ai ? aiRes : playerRes, name);
+      var r = find(attacker === ai ? aiRes : playerRes, name);
+      if (attacker !== ai || typeof calc === 'undefined' || categoryOf(r.move) === 'Status') return r;
+      return {damage: aiDamage(p2, p1, r.move, field, ctx.foeSub)};
     };
     ctx.info = function (name) {
       for (var i = 0; i < aiRes.length; i++) if (aiRes[i].move.name === name) return moveInfoOf(aiRes[i].move);
@@ -646,6 +724,7 @@
   function generateMoveDist(damageResults, aiOptions) { return analyze(damageResults, aiOptions).dist; }
 
   var api = {
+    aiDamage: aiDamage, buildCtx: buildCtx, statusKind: statusKind,
     version: VERSION, debug: debug, analyze: analyze, generateMoveDist: generateMoveDist,
     chooseMove: chooseMove, legalMoves: legalMoves, isRedundant: isRedundant, eighthRoll: eighthRoll,
     isOHKO: isOHKO, is2HKO: is2HKO, survival: survival, atRiskOf2HKO: atRiskOf2HKO,

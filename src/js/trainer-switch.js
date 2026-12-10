@@ -1,0 +1,136 @@
+// trainer-switch.js — which Pokemon the AI (p2) would send in. Load AFTER trainer-ai-ui.js.
+(function (root) {
+	// c: facts about one bench Pokemon; env: the situation. Returns {score, why[]}.
+	function scoreSwitch(c, env) {
+		var s = 0, why = [];
+		function add(n, text) { if (n) { s += n; why.push((n > 0 ? "+" : "") + +n.toFixed(2) + " " + text); } }
+		if (c.active || c.hp <= 0 || (env.trapped && env.mode !== "faint")) return {score: -10, why: ["can't switch in"]};
+		if (env.mode === "mid" && c.mega) return {score: -10, why: ["Mega Stone mid-turn"]};
+		if (c.last) {
+			if (c.last.dmg * 2 < c.hp) add(0.4 - c.last.dmg / c.hp, "last move isn't a 2HKO");
+			if (c.last.immune) add(1, "immune to last move");
+			if (c.last.fails) add(2, "last move fails");
+		}
+		if (c.maxHit < c.hp) add(2, "survives all moves");
+		add(-c.rock / 2, "Stealth Rock");
+		add(-c.spikes / 3, "Spikes");
+		add(-c.tspikes / 2, "Toxic Spikes");
+		add(-c.web, "Sticky Web");
+		if (c.fallen) add(-1, "Supreme Overlord / Last Respects");
+		if (c.commander) add(env.mode === "mid" ? 1 : 3, "Commander pair");
+		if (env.mode !== "hard") {
+			var best = 0;
+			c.moves.forEach(function (m) {
+				var v = 0;
+				if (m.dmg >= env.foeHP) v = 2 + (m.priority > 0 ? 2 : 0) + (c.faster ? 1 : 0);
+				else if (m.dmg * 2 >= env.foeMaxHP) v = 1 + (c.faster ? 1 : 0);
+				best = Math.max(best, v);
+			});
+			add(best, "revenge kill");
+		}
+		return {score: s, why: why};
+	}
+	// Highest score above 0 (0 allowed if forced); ties go to team order.
+	// A forced switch with only negative scores still has to send something.
+	function pick(list, forced) {
+		var best = null;
+		list.forEach(function (e) {
+			if (e.score !== -10 && (!best || e.score > best.score)) best = e;
+		});
+		return best && (forced || best.score > 0) ? best : null;
+	}
+	if (typeof module !== "undefined" && module.exports) { module.exports = {scoreSwitch: scoreSwitch, pick: pick}; return; }
+
+	var lastSet = null;
+	function parseSet(id) {
+		var m = /^(.*?) \((.*)\)$/.exec(id || "");
+		return m ? {species: m[1], set: m[2]} : null;
+	}
+	// every species that has a set with the same (trainer) name
+	function autoTeam(setName) {
+		return Object.keys(setdex).filter(function (n) { return setdex[n][setName]; }).join(", ");
+	}
+	function analyzeBench(entry, setName, active, foe, env, opt) {
+		var parts = entry.split(":"), name = parts[0].trim();
+		if (!setdex[name] || !setdex[name][setName]) return {name: name, score: -10, why: ["no set found"]};
+		var p = createPokemon(name + " (" + setName + ")");
+		var isActive = name === active.name;
+		if (isActive) p.originalCurHP = active.curHP();
+		else if (parts[1] !== undefined) p.originalCurHP = Math.round(p.maxHP() * parseFloat(parts[1]) / 100);
+		var foeField = damageResults[0][0].field, aiField = damageResults[1][0].field, side = aiField.attackerSide;
+		function run(a, d, move, field) {
+			var r = calc.calculate(GENERATION, a, d, move, field);
+			return {dmg: TrainerAI.eighthRoll(r), move: r.move};
+		}
+		function isStatus(move) {
+			var d = GENERATION.moves.get(calc.toID(move.name));
+			return !!d && d.category === "Status";
+		}
+		var foeMoves = damageResults[0].map(function (r) { return r.move; });
+		var maxHit = Math.max.apply(null, foeMoves.map(function (m) { return run(foe, p, m, foeField).dmg; }));
+		var last = null, lm = foeMoves[+opt.foeLastMoveAiOpt - 1];
+		if (lm && lm.name !== "(No Move)") {
+			var d = run(foe, p, lm, foeField).dmg, status = isStatus(lm);
+			var fails = status && TrainerAI.isRedundant({
+				ai: {ability: foe.ability, item: foe.item, moves: [], curHP: foe.curHP(), maxHP: foe.maxHP(), boosts: foe.boosts},
+				target: {ability: p.ability, item: p.item, types: p.types.slice(), status: p.status, moves: []},
+				field: foeField, hazards: {}, firstTurn: true,
+				info: function () { return {status: true, priority: lm.priority}; },
+				calc: function () { return {damage: 0}; }
+			}, lm.name);
+			last = {dmg: d, immune: !status && d === 0, fails: fails};
+		}
+		var has = function (t) { return p.types.indexOf(t) >= 0; };
+		var boots = p.item === "Heavy-Duty Boots", guard = p.ability === "Magic Guard";
+		var grounded = !has("Flying") && p.ability !== "Levitate" && p.item !== "Air Balloon";
+		var chart = GENERATION.types.get("rock").effectiveness;
+		var rock = p.types.reduce(function (x, t) { return x * (chart[t] === undefined ? 1 : chart[t]); }, 1);
+		var moves = p.moves.map(function (m) {
+			var mv = typeof m === "string" ? new calc.Move(GENERATION, m, {ability: p.ability, item: p.item}) : m;
+			var res = {dmg: TrainerAI.aiDamage(p, foe, mv, aiField, opt.foeSubAiOpt)};
+			return {name: mv.name, dmg: res.dmg, priority: mv.priority || 0};
+		});
+		var c = {
+			active: isActive, hp: p.curHP(), last: last, maxHit: maxHit, moves: moves,
+			mega: /ite( [XY])?$/.test(p.item || "") && p.item !== "Eviolite",
+			rock: side.isSR && !boots && !guard ? rock : 0,
+			spikes: grounded && !boots && !guard ? side.spikes : 0,
+			tspikes: grounded && !boots && !has("Poison") && !has("Steel") ? +opt.aiTSpikesAiOpt : 0,
+			web: opt.aiWebAiOpt && grounded && !boots ? p.stats.spe / foe.stats.spe : 0,
+			fallen: p.ability === "Supreme Overlord" || moves.some(function (m) { return m.name === "Last Respects"; }),
+			commander: opt.commanderAiOpt && aiField.gameType !== "Singles" && (name === "Dondozo" || p.ability === "Commander"),
+			faster: opt.trickRoomAiOpt ? p.stats.spe < foe.stats.spe : p.stats.spe > foe.stats.spe
+		};
+		var out = scoreSwitch(c, env);
+		out.name = name;
+		return out;
+	}
+	function render() {
+		var $out = $("#aiSwitchOut").empty();
+		if (!$("#enableAiOpt").prop("checked") || !damageResults) return;
+		var opt = {};
+		$("#aiOptions :input[id]").each(function () {
+			opt[this.id] = this.type === "checkbox" ? this.checked : $(this).val();
+		});
+		var id = parseSet($("#p2 input.set-selector").val());
+		if (!id) return;
+		if (id.set !== lastSet) { lastSet = id.set; $(".aiTeam").val(autoTeam(id.set)); }
+		try {
+			var active = damageResults[1][0].attacker, foe = damageResults[0][0].attacker;
+			var env = {mode: opt.switchModeAiOpt, trapped: opt.trappedAiOpt, foeHP: foe.curHP(), foeMaxHP: foe.maxHP()};
+			var list = $(".aiTeam").val().split(",").filter($.trim).map(function (e) {
+				return analyzeBench($.trim(e), id.set, active, foe, env, opt);
+			});
+			var best = pick(list, env.mode === "faint");
+			$out.append($("<b>").text("Switch-in: " + (best ? best.name : "none")));
+			list.forEach(function (e) {
+				$out.append($("<div>").text(e.name + ": " + +e.score.toFixed(2) + " (" + e.why.join(", ") + ")"));
+			});
+		} catch (e) {
+			$out.text("Switch AI error: " + e.message);
+			if (root.console) console.error(e);
+		}
+	}
+	var original = root.performCalculations;
+	root.performCalculations = function () { original.apply(this, arguments); render(); };
+})(typeof window !== "undefined" ? window : globalThis);
