@@ -6,7 +6,7 @@
 // (e.g. the 33% setup roll) falls through to the later clauses.
 
 (function (root) {
-  var VERSION = 'r10 (switch clauses 6 and 12)';
+  var VERSION = 'r11 (drawback table)';
   var ROLL_INDEX = 7; // "the eighth roll": 8th of the 16 damage rolls (0-based index 7)
   var SWITCHING = 'Switching';
   var STATUS_MIN_SCORE = -Infinity; // spec gives no cutoff for the status clause
@@ -31,6 +31,18 @@
   var SELF_DESTRUCT = set(['Explosion', 'Self-Destruct', 'Misty Explosion', 'Memento', 'Healing Wish',
     'Lunar Dance', 'Final Gambit']);
   var EXPLOSIONS = set(['Explosion', 'Self-Destruct', 'Misty Explosion']);
+  // Drawback moves. Name based on purpose: the calc's move data is incomplete (e.g. Close Combat, Hammer Arm,
+  // Hyper Beam and Explosion carry no flag at all), so these lists are the authority and the calc's flags
+  // are only used as an extra signal.
+  var RECOIL = set(['Brave Bird', 'Flare Blitz', 'Double-Edge', 'Head Smash', 'Wood Hammer', 'Wild Charge',
+    'Volt Tackle', 'Take Down', 'Submission', 'Head Charge', 'Light of Ruin', 'Shadow End', 'Shadow Rush']);
+  // HP lost that Rock Head does NOT stop: crash damage, HP cost, Struggle
+  var INDIRECT = set(['High Jump Kick', 'Jump Kick', 'Axe Kick', 'Supercell Slam', 'Mind Blown', 'Steel Beam',
+    'Chloroblast', 'Struggle']);
+  var SELF_DROP = set(['Close Combat', 'Superpower', 'Overheat', 'Draco Meteor', 'Leaf Storm', 'Psycho Boost',
+    'Fleur Cannon', 'Hammer Arm', 'Ice Hammer', 'Armor Cannon', 'Dragon Ascent', 'V-create', 'Clanging Scales',
+    'Hyperspace Fury', 'Make It Rain', 'Headlong Rush', 'Spin Out']);
+  var LOCKS_IN = set(['Outrage', 'Petal Dance', 'Thrash', 'Raging Fury']);
   var PHASE = set(['Roar', 'Whirlwind', 'Dragon Tail', 'Circle Throw']);
   var HAZARD_MAX = {'Stealth Rock': 1, 'Spikes': 3, 'Toxic Spikes': 2, 'Sticky Web': 1};
   var PROTECT = set(['Protect', 'Detect', "King's Shield", 'Spiky Shield', 'Baneful Bunker', 'Obstruct',
@@ -140,10 +152,11 @@
   }
 
   // ---------- move info / drawbacks ----------
-  // ctx.info(name) -> { priority, status, category, recoil, selfDebuff, locked }
+  // ctx.info(name) -> { priority, status, category, recoil, indirect, selfDebuff, locked }
   function hasDrawback(ctx, m) {
     var info = ctx.info(m), ability = ctx.ai.ability;
     if (info.recoil && ability !== 'Rock Head') return true;
+    if (info.indirect) return true; // crash / Mind Blown / Steel Beam / Chloroblast / Struggle: Rock Head doesn't stop these
     if (info.selfDebuff && ability !== 'Contrary') return true;
     return !!info.locked;
   }
@@ -606,8 +619,6 @@
   //
   // aiOptions keys (checkbox ids on the page): smartTrainerAiOpt, firstTurnOutAiOpt, freeTurnAiOpt,
   // lastMonAiOpt, trickRoomAiOpt, foeLastStatusAiOpt, stickyWebAiOpt, tSpikesAiOpt (0-2), debugAiOpt.
-  var LOCKED_MOVES = ['Outrage', 'Petal Dance', 'Thrash', 'Raging Fury'];
-
   // The page's category dropdown only offers Physical/Special, so a Move built from it can report a status
   // move as Physical. The calc's own move data is authoritative for "is this a status move".
   function categoryOf(move) {
@@ -620,6 +631,7 @@
     return move.category;
   }
   function selfDebuffs(move) {
+    if (has(SELF_DROP, move.name)) return true;
     try {
       if (typeof GENERATION !== 'undefined' && typeof calc !== 'undefined') {
         var d = GENERATION.moves.get(calc.toID(move.name));
@@ -630,16 +642,16 @@
     return !!move.dropsStats;
   }
   function moveInfoOf(move) {
-    var category = categoryOf(move);
+    var category = categoryOf(move), n = move.name;
     return {
       priority: move.priority || 0,
       status: category === 'Status',
       category: category,
       type: move.type,
-      recoil: !!(move.recoil || move.hasCrashDamage || move.mindBlownRecoil || move.struggleRecoil ||
-        ['Mind Blown', 'Chloroblast', 'Steel Beam', 'High Jump Kick', 'Jump Kick'].indexOf(move.name) >= 0),
+      recoil: !!move.recoil || has(RECOIL, n),
+      indirect: !!(move.hasCrashDamage || move.mindBlownRecoil || move.struggleRecoil) || has(INDIRECT, n),
       selfDebuff: selfDebuffs(move),
-      locked: LOCKED_MOVES.indexOf(move.name) >= 0
+      locked: has(LOCKS_IN, n)
     };
   }
   function isRealMove(move) { return move.name && move.name !== '(No Move)'; }
