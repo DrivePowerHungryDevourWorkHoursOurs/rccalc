@@ -476,6 +476,11 @@ $(function () {
     $img.attr("src", list[0]);
   }
 
+  // Party-card icon for any species, for other scripts (the doubles targeting slots)
+  window.tpParty = window.tpParty || {
+    icon: function ($img, species) { loadSprite($img, function () { return partySpriteUrls(species); }); }
+  };
+
   // Shrink a name's font until its longest unbreakable chunk fits inside the card.
   function fitName($el) {
     var el = $el[0];
@@ -576,7 +581,26 @@ $(function () {
           $selector.select2("container").find(".select2-chosen").text(full);
         }, 0);
       }
+      if (entry.setName === BOX_NAME) applyBoxHP(entry.species);
       verifyLoaded(entry, full, 0);
+    }
+
+    // The calc always loads a set at full HP. A Box Pokemon remembers the HP it was left at (set.curHP out of
+    // set.hpMax), so put it back after loading. If max HP has changed since (level, EVs, new form), keep the same fraction.
+    function applyBoxHP(species) {
+      var stored = null;
+      readBox().forEach(function (e) { if (e.species === species) stored = e.set; });
+      if (!stored || !(stored.hpMax > 0) || stored.curHP == null || typeof calcPercentHP !== "function") return;
+      var $cur = $box.find("input.current-hp").first();
+      var max = parseInt($box.find(".max-hp").first().text(), 10);
+      if (!$cur.length || !(max > 0)) return;
+      var hp = max === stored.hpMax ? stored.curHP : Math.round(stored.curHP / stored.hpMax * max);
+      if (stored.curHP > 0 && hp < 1) hp = 1;
+      hp = Math.max(0, Math.min(max, hp));
+      if (parseInt($cur.val(), 10) === hp) return;
+      $cur.val(hp);
+      calcPercentHP($cur.parent(), max, hp);
+      $cur.trigger("change"); // recalculates (a script-made event, so it never counts as a user edit)
     }
 
     // The calc's set-change handler throws part-way if anything it reads is missing (e.g. a Forme species whose
@@ -615,11 +639,15 @@ $(function () {
       setTimeout(function () {
         if ($selector.val() !== full) return; // user moved on
         var got = ($box.find(".move-selector").first().val() || "").trim();
-        if (got === want) return;
+        if (got === want) {
+          if (entry.setName === BOX_NAME && !recentUserEdit()) applyBoxHP(entry.species);
+          return;
+        }
         // Re-firing the set change resets every crit box, so keep whatever the user has ticked since
         var crits = $box.find(".move-crit").map(function () { return this.checked; }).get();
         fireSetChange();
         $box.find(".move-crit").each(function (i) { if (crits[i] !== undefined) this.checked = crits[i]; });
+        if (entry.setName === BOX_NAME) applyBoxHP(entry.species);
         verifyLoaded(entry, full, attempt + 1);
       }, 150);
     }
@@ -963,6 +991,9 @@ $(function () {
         var m = ($(this).val() || "").trim();
         if (m && !/^\(no move\)$/i.test(m)) moves.push(m);
       });
+      var curHP = parseInt($box.find("input.current-hp").first().val(), 10);
+      var hpMax = parseInt($box.find(".max-hp").first().text(), 10);
+      if (!isNaN(curHP) && hpMax > 0) { set.curHP = Math.max(0, Math.min(curHP, hpMax)); set.hpMax = hpMax; }
       set.moves = moves; // may be []: the calc's loader crashes on a set with no moves array at all
       return set;
     }

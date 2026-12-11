@@ -29,11 +29,57 @@
 		return total + (boosted ? 1 : 0);
 	}
 
+	var lastP1 = null;
+	function p1Key() { return ($("#p1 input.set-selector").val() || "") + "|" + damageResults[0][0].attacker.name; }
+	function hpPct(mon) {
+		var cur = mon.curHP(), max = mon.maxHP(), p = Math.round(100 * cur / max);
+		if (p === 0 && cur > 0) p = 1;
+		else if (p === 100 && cur < max) p = 99;
+		return p;
+	}
+	function setHpPct(mon, pct) {
+		var max = mon.maxHP(), hp = Math.round(max * pct / 100);
+		mon.originalCurHP = Math.max(pct > 0 ? 1 : 0, Math.min(max, hp));
+	}
+	function slotEl(side) { return $(side === "left" ? ".aiLeftMon" : ".aiRightMon"); }
+
+	// Icon, name and an editable HP % for the Pokemon saved in a slot
+	function drawSlot(side) {
+		var s = saved[side], $el = slotEl(side).empty();
+		if (!s) return;
+		var $img = $('<img class="aiSlotIcon" alt="" draggable="false">').attr("title", s.mon.name);
+		if (window.tpParty) window.tpParty.icon($img, s.mon.name);
+		var $hp = $('<input type="number" class="aiSlotHp" min="0" max="100" step="1" title="HP % of this foe">').val(hpPct(s.mon));
+		$hp.on("input change", function () {
+			var v = parseFloat($(this).val());
+			if (isNaN(v)) return;
+			setHpPct(s.mon, Math.max(0, Math.min(100, v)));
+			render();
+		});
+		$el.append($img, $('<span class="aiSlotName"></span>').text(s.mon.name), $hp, "%");
+	}
+
+	// If the Pokemon loaded in the foe box is one of the saved ones and its HP was edited, the slot follows it
+	function followFoeHP() {
+		var p1 = damageResults[0][0].attacker, key = p1Key();
+		if (lastP1 && lastP1.key === key && lastP1.hp !== p1.originalCurHP) {
+			["left", "right"].forEach(function (side) {
+				var s = saved[side];
+				if (!s || s.key !== key) return;
+				s.mon.originalCurHP = Math.min(p1.originalCurHP, s.mon.maxHP());
+				var $in = slotEl(side).find(".aiSlotHp");
+				if (!$in.is(":focus")) $in.val(hpPct(s.mon));
+			});
+		}
+		lastP1 = {key: key, hp: p1.originalCurHP};
+	}
+
 	function render() {
 		var $out = $(".aiTargetOut").empty();
 		// targeting only exists in doubles
 		var doubles = !!damageResults && damageResults[0][0].field.gameType !== "Singles";
 		$("#aiTargetBox").toggle(doubles && $("#enableAiOpt").prop("checked"));
+		if (damageResults) followFoeHP();
 		if (!doubles) return;
 		if (!$("#enableAiOpt").prop("checked") || !damageResults || !saved.left || !saved.right) return;
 		try {
@@ -51,8 +97,11 @@
 		if (!damageResults) return;
 		saved[side] = {
 			mon: damageResults[0][0].attacker.clone(),
-			moves: damageResults[0].map(function (r) { return r.move; })
+			moves: damageResults[0].map(function (r) { return r.move; }),
+			key: p1Key()
 		};
+		lastP1 = {key: saved[side].key, hp: damageResults[0][0].attacker.originalCurHP};
+		drawSlot(side);
 		$(".aiTargetOut").text("Saved " + side + " foe. Save both to compare.");
 		render();
 	}
