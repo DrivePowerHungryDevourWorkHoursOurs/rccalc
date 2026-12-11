@@ -58,6 +58,7 @@
 		if (!enabled) {
 			$("#aiDebugOut").empty();
 			$(".resultMoveRateR").text("").attr("title", "");
+			$("#aiClauseOut").hide().empty();
 		}
 	}
 
@@ -91,6 +92,28 @@
 			var text = (allSwitch ? 0 : rate * 100).toFixed(2) + "%" + (allSwitch && real ? " Switching" : "");
 			$("#resultMoveRateR" + (i + 1)).text(text).attr("title", reasons.join("\n"));
 		});
+
+		// which clause(s) the move choice came from, under the AI's move list
+		var byClause = {};
+		result.options.forEach(function (o) {
+			var c = byClause[o.clause] = byClause[o.clause] || {prob: 0, why: []};
+			c.prob += o.prob;
+			if (c.why.indexOf(o.why) < 0) c.why.push(o.why);
+		});
+		var nums = Object.keys(byClause).map(Number).sort(function (x, y) { return x - y; });
+		var $cl = $("#aiClauseOut").empty().show();
+		if (!nums.length) {
+			$cl.text("Move selection: no clause picked a move");
+		} else {
+			$cl.append($("<b>").text("Move selection: "));
+			nums.forEach(function (n, i) {
+				var def = TrainerAI.clauses.filter(function (c) { return c.n === n; })[0];
+				var txt = "Clause " + n + (def ? " \u2013 " + def.name : "") +
+					(nums.length > 1 ? " (" + +(byClause[n].prob * 100).toFixed(2) + "%)" : "");
+				$cl.append($("<span>").text(txt).attr("title", byClause[n].why.join("\n")));
+				if (i < nums.length - 1) $cl.append(document.createTextNode("; "));
+			});
+		}
 
 		var $dbg = $("#aiDebugOut").empty();
 		if (sw > 0.0001 && !allSwitch) {
