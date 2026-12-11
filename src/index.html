@@ -139,10 +139,12 @@
         #aiOptions details { margin: 4px 0; border-top: 1px solid rgba(128,128,128,.35); padding-top: 3px; }
         #aiOptions summary { cursor: pointer; font-weight: 600; }
         #aiOptions .ai-team { display: flex; flex-wrap: wrap; gap: 3px 6px; margin: 4px 0; }
-        #aiOptions .ai-chip { display: inline-flex; align-items: center; gap: 3px; border: 1px solid rgba(128,128,128,.5);
-            border-radius: 10px; padding: 1px 6px; }
+        #aiOptions .ai-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid rgba(128,128,128,.5);
+            border-radius: 4px; padding: 2px 6px; }
+        #aiOptions .ai-chip label { display: inline-flex; align-items: center; gap: 4px; width: auto; }
+        #aiOptions .ai-chip input[type=checkbox] { margin: 0; }
         #aiOptions .ai-chip.off { opacity: .45; }
-        #aiOptions .ai-chip input { width: 2.5em; }
+        #aiOptions .ai-chip input:not([type=checkbox]), #aiOptions .ai-slot-mon input { width: 2.5em; font-size: 13px; padding: 1px 2px; border-radius: 4px; }
         #aiOptions .ai-hint { opacity: .65; font-size: 11px; }
         #aiSwitchOut div { margin-left: .8em; }
         #aiOptions .ai-slot { display: inline-flex; align-items: center; gap: 4px; }
@@ -150,7 +152,6 @@
         #aiOptions .ai-slot-mon:empty { display: none; }
         #aiOptions .aiSlotIcon { width: auto; height: auto; max-width: 40px; max-height: 32px; object-fit: contain; }
         #aiOptions .aiSlotName { font-size: 11px; opacity: .8; }
-        #aiOptions .ai-slot-mon input { width: 2.5em; }
     </style>
     <div id="aiOptionsAndDisclaims">
         <div id="aiOptions" class="ai-options-subgroup" role="group" aria-label="Trainer AI options">
