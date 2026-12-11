@@ -142,7 +142,7 @@
 			var on = e.on || e.active;
 			var $chip = $('<span class="ai-chip">').toggleClass("off", !on);
 			var $cb = $('<input type="checkbox">').prop("checked", on).prop("disabled", e.active);
-			var $pct = $('<input type="number" min="0" max="100" step="1" placeholder="100" title="HP % (blank = full)">')
+			var $pct = $('<input inputmode="decimal" maxlength="3" placeholder="100" title="HP % (blank = full)">')
 				.val(e.active ? "" : e.pct).prop("disabled", e.active || !on).toggle(!e.active);
 			$cb.on("change", function () {
 				e.on = this.checked;

@@ -49,7 +49,7 @@
 		if (!s) return;
 		var $img = $('<img class="aiSlotIcon" alt="" draggable="false">').attr("title", s.mon.name);
 		if (window.tpParty) window.tpParty.icon($img, s.mon.name);
-		var $hp = $('<input type="number" class="aiSlotHp" min="0" max="100" step="1" title="HP % of this foe">').val(hpPct(s.mon));
+		var $hp = $('<input class="aiSlotHp" inputmode="decimal" maxlength="3" title="HP % of this foe">').val(hpPct(s.mon));
 		$hp.on("input change", function () {
 			var v = parseFloat($(this).val());
 			if (isNaN(v)) return;

@@ -142,7 +142,7 @@
         #aiOptions .ai-chip { display: inline-flex; align-items: center; gap: 3px; border: 1px solid rgba(128,128,128,.5);
             border-radius: 10px; padding: 1px 6px; }
         #aiOptions .ai-chip.off { opacity: .45; }
-        #aiOptions .ai-chip input[type=number] { width: 3.2em; }
+        #aiOptions .ai-chip input { width: 2.5em; }
         #aiOptions .ai-hint { opacity: .65; font-size: 11px; }
         #aiSwitchOut div { margin-left: .8em; }
         #aiOptions .ai-slot { display: inline-flex; align-items: center; gap: 4px; }
@@ -150,7 +150,7 @@
         #aiOptions .ai-slot-mon:empty { display: none; }
         #aiOptions .aiSlotIcon { width: auto; height: auto; max-width: 40px; max-height: 32px; object-fit: contain; }
         #aiOptions .aiSlotName { font-size: 11px; opacity: .8; }
-        #aiOptions .ai-slot-mon input[type=number] { width: 3.2em; }
+        #aiOptions .ai-slot-mon input { width: 2.5em; }
     </style>
     <div id="aiOptionsAndDisclaims">
         <div id="aiOptions" class="ai-options-subgroup" role="group" aria-label="Trainer AI options">
@@ -201,9 +201,9 @@
                     </details>
 
                     <div id="aiTargetBox" class="ai-row" style="display: none;"><b>Targeting</b>
-                        <span class="ai-hint">Doubles: save Pok&eacute;mon 1 as the</span>
-                        <span class="ai-slot"><button type="button" class="aiLeft">left foe</button><span class="ai-slot-mon aiLeftMon"></span></span>
-                        <span class="ai-slot"><button type="button" class="aiRight">right foe</button><span class="ai-slot-mon aiRightMon"></span></span>
+                        <span class="ai-hint">Doubles: save Pok&eacute;mon 1 to the</span>
+                        <span class="ai-slot"><button type="button" class="aiLeft">Left</button><span class="ai-slot-mon aiLeftMon"></span></span>
+                        <span class="ai-slot"><button type="button" class="aiRight">Right</button><span class="ai-slot-mon aiRightMon"></span></span>
                         <span class="aiTargetOut"></span>
                     </div>
                 </span>
