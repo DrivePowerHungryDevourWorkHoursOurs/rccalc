@@ -6,7 +6,7 @@
 // (e.g. the 33% setup roll) falls through to the later clauses.
 
 (function (root) {
-  var VERSION = 'r12 (sheet manuals)';
+  var VERSION = 'r13 (manuals scoped to sheet trainers)';
   var ROLL_INDEX = 7; // "the eighth roll": 8th of the 16 damage rolls (0-based index 7)
   var SWITCHING = 'Switching';
   var STATUS_MIN_SCORE = -Infinity; // spec gives no cutoff for the status clause
@@ -103,86 +103,277 @@
   }
 
   // ---------- trainer-sheet manual strategies ----------
-  // Only the manuals that the generic clause 1 rules don't already cover. Keyed by trainer name (set name without
-  // "Lvl N "), then species. They apply to nobody else.
+  // Scoped to the trainers/species listed in the sheet (first 5 tabs: Gym Leaders, Rivals,
+  // Team Eclipse, Victory Road, Pokemon League). Clause 1 does NOTHING for anyone else.
   //   rules: rolled before the generic rules, even when the AI sees a KO
   //   late:  rolled after the generic rules, only when the AI sees no KO
   function rule(move, p, why, when) { return {move: move, p: p, why: why, when: when}; }
+  function slowerThanFoe(c) { return c.ai.stats.spe < c.target.stats.spe; }
+  function ownHazards(ctx) {
+    var side = ctx.aiSide;
+    return !!(ctx.aiWebOrTSpikes || side && (side.isSR || side.spikes > 0 || side.steelsurge || side.vinelash ||
+      side.wildfire || side.cannonade || side.volcalith));
+  }
+
+  // --- pre-KO manual rules ---
   var ROCKS = rule('Stealth Rock', 1, 'set Stealth Rock if not up', function (c) { return !c.hazards.sr; });
   var TSPIKES = rule('Toxic Spikes', 1, 'set Toxic Spikes if not up', function (c) { return !c.hazards.tspikes; });
   var RAIN = rule('Rain Dance', 1, 'set rain if not raining', function (c) { return !isRain(c); });
   var SUN = rule('Sunny Day', 1, 'set sun if not sunny', function (c) { return !isSun(c); });
-  var SUN_THEN_TAILWIND = rule('Tailwind', 1, 'Tailwind if not up', function (c) { return !c.aiSide.isTailwind; });
+  var TAILWIND_IF_NOT_UP = rule('Tailwind', 1, 'Tailwind if not up', function (c) { return !c.aiSide.isTailwind; });
+  var SUN_THEN_TAILWIND = TAILWIND_IF_NOT_UP;
   var HEAL_BELL = rule('Heal Bell', 1, 'cure own status', function (c) { return !!c.ai.status; });
-  var SURF = rule('Surf', 0.5, 'partner Volcanion (50%)', function (c) { return c.doubles && c.partnerVolcanion; });
+  var SPIN = rule('Rapid Spin', 1, 'Rapid Spin if own hazards', function (c) { return ownHazards(c); });
+  var MORTAL_SPIN = rule('Mortal Spin', 1, 'Mortal Spin if own hazards', function (c) { return ownHazards(c); });
+  var DEFOG = rule('Defog', 1, 'Defog if own hazards', function (c) { return ownHazards(c); });
+  var COURT_CHANGE = rule('Court Change', 1, 'Court Change if Sticky Web on foe side',
+    function (c) { return !!c.hazards.web; });
+
+  // --- late (no-KO) manual rules ---
+  var SR50 = rule('Stealth Rock', 0.5, 'Stealth Rock 50% (no KO)', function (c) { return !c.hazards.sr; });
+  var STONE_AXE50 = rule('Stone Axe', 0.5, 'Stone Axe 50% (no KO)', function (c) { return !c.hazards.sr; });
+  var CEASELESS50 = rule('Ceaseless Edge', 0.5, 'Ceaseless Edge 50% (no KO)',
+    function (c) { return (c.hazards.spikes || 0) < 3; });
+  var SPIKES50 = rule('Spikes', 0.5, 'Spikes 50% (no KO)', function (c) { return (c.hazards.spikes || 0) < 3; });
+  var TSPIKES50 = rule('Toxic Spikes', 0.5, 'Toxic Spikes 50% (no KO)',
+    function (c) { return (c.hazards.tspikes || 0) < 2; });
+  var WEB50 = rule('Sticky Web', 0.5, 'Sticky Web 50% (no KO)', function (c) { return !c.hazards.web; });
+  var WEB67 = rule('Sticky Web', 0.67, 'Sticky Web 67% (no KO)', function (c) { return !c.hazards.web; });
+  var FAKE_OUT = rule('Fake Out', 1, 'Fake Out (no KO)', function () { return true; });
+  var TAILWIND50 = rule('Tailwind', 0.5, 'Tailwind 50% (no KO, slower)',
+    function (c) { return !c.aiSide.isTailwind && slowerThanFoe(c); });
+  var ICY_WIND25 = rule('Icy Wind', 0.25, 'Icy Wind 25% (no KO)', function () { return true; });
+  var TRICK_ROOM50 = rule('Trick Room', 0.5, 'Trick Room 50% (no KO, slower)',
+    function (c) { return !c.trickRoom && slowerThanFoe(c); });
+  var DRAGON_CHEER25 = rule('Dragon Cheer', 0.25, 'Dragon Cheer 25% (no KO)', function () { return true; });
+  var FOLLOW_ME33 = rule('Follow Me', 1 / 3, 'Follow Me 33% (no KO)', function () { return true; });
+  var COACHING25 = rule('Coaching', 0.25, 'Coaching 25% (no KO)', function () { return true; });
+  var ACID_SPRAY33 = rule('Acid Spray', 1 / 3, 'Acid Spray 33% (no KO)', function () { return true; });
+  var ALLY_SWITCH25 = rule('Ally Switch', 0.25, 'Ally Switch 25% (no KO)', function () { return true; });
+  var BULLDOZE25 = rule('Bulldoze', 0.25, 'Bulldoze 25% (no KO)', function () { return true; });
+  var ENCORE50 = rule('Encore', 0.5, 'Encore 50% (no KO, last move status)',
+    function (c) { return !!c.target.lastMoveStatus && !c.freeTurn; });
+  var SURF = rule('Surf', 0.5, 'partner Volcanion (50%)',
+    function (c) { return c.doubles && c.partnerVolcanion; });
+  var SOAK33 = rule('Soak', 1 / 3, 'partner can exploit a Water type (33%)', function (c) {
+    var t = c.target.types, ab = c.target.ability;
+    return c.doubles && c.partnerSoak && !c.foeSub && !(t.length === 1 && t[0] === 'Water') &&
+      ab !== 'Magic Bounce' && ab !== 'Good As Gold';
+  });
+  // Screens vs physical / special / mixed (mixed: 50% split randomly between Reflect and Light Screen)
+  var screensRules = [
+    rule('Reflect', 0.5, 'Reflect 50% (no KO, physical)', function (c) {
+      return !c.aiSide.isReflect && isPhysicalAttacker(c.target) && !isSpecialAttacker(c.target);
+    }),
+    rule('Light Screen', 0.5, 'Light Screen 50% (no KO, special)', function (c) {
+      return !c.aiSide.isLightScreen && isSpecialAttacker(c.target) && !isPhysicalAttacker(c.target);
+    }),
+    rule('Reflect', 0.25, 'Reflect 25% (no KO, mixed)', function (c) {
+      return !c.aiSide.isReflect && !isPhysicalAttacker(c.target) && !isSpecialAttacker(c.target);
+    }),
+    rule('Light Screen', 0.25, 'Light Screen 25% (no KO, mixed)', function (c) {
+      return !c.aiSide.isLightScreen && !isPhysicalAttacker(c.target) && !isSpecialAttacker(c.target);
+    })
+  ];
 
   var MANUALS = {
+    // ---------- Gym Leaders ----------
     'Gym Leader Chad': {
-      'Geodude-Alola': {rules: [ROCKS]},
-      'Geodude': {rules: [ROCKS]},
-      'Chinchou': {rules: [rule('Charge Beam', 1, 'Charge Beam on turn 1', function (c) { return c.firstTurn; })]}
+      'Geodude-Alola': { rules: [ROCKS] },
+      'Geodude': { rules: [ROCKS] },
+      'Chinchou': { rules: [rule('Charge Beam', 1, 'Charge Beam on turn 1',
+        function (c) { return c.firstTurn; })] }
     },
-    'Gym Leader Sebastian': {'Torkoal': {rules: [ROCKS]}},
+    'Gym Leader Sebastian': { 'Torkoal': { rules: [ROCKS, SPIN] } },
     'Gym Leader Quentin': {
-      'Pelipper': {rules: [rule('U-turn', 1, 'foe is Electric type',
-        function (c) { return c.target.types.indexOf('Electric') >= 0; })]},
-      'Tentacruel': {rules: [TSPIKES]},
-      'Ludicolo': {rules: [RAIN]}
+      'Pelipper': { rules: [rule('U-turn', 1, 'foe is Electric type',
+        function (c) { return c.target.types.indexOf('Electric') >= 0; })] },
+      'Tentacruel': { rules: [TSPIKES, SPIN] },
+      'Ludicolo': { rules: [RAIN] }
     },
     'Gym Leader Fissy (Doubles)': {
-      'Whimsicott': {rules: [SUN, SUN_THEN_TAILWIND]},
-      'Jumpluff': {rules: [SUN, SUN_THEN_TAILWIND]}
+      'Whimsicott': { rules: [SUN, SUN_THEN_TAILWIND] },
+      'Jumpluff': { rules: [SUN, SUN_THEN_TAILWIND] }
     },
     'Gym Leader Chad Rematch (Optional)': {
-      'Tapu Koko': {rules: [
+      'Tapu Koko': { rules: [
         rule('Reflect', 1, 'set Reflect if not up', function (c) { return !c.aiSide.isReflect; }),
-        rule('Light Screen', 1, 'set Light Screen if not up', function (c) { return !c.aiSide.isLightScreen; })]},
-      'Rotom-Wash': {rules: [rule('Defog', 1, 'hazards on own side', function (c) { return ownHazards(c); })]}
+        rule('Light Screen', 1, 'set Light Screen if not up', function (c) { return !c.aiSide.isLightScreen; })] },
+      'Rotom-Wash': { rules: [DEFOG] },
+      'Rotom-W': { rules: [DEFOG] }
     },
-    'Gym Leader Sebastian Rematch (Optional)': {'Torkoal': {rules: [ROCKS]}},
+    'Gym Leader Sebastian Rematch (Optional)': { 'Torkoal': { rules: [ROCKS, SPIN] } },
     'Gym Leader Quentin Rematch (Optional)': {
-      'Tentacruel': {rules: [TSPIKES]},
-      'Ludicolo': {rules: [RAIN]}
+      'Tentacruel': { rules: [TSPIKES, SPIN] },
+      'Ludicolo': { rules: [RAIN] }
     },
+
+    // ---------- Rivals ----------
     'Jake (Route 5)': {
-      'Skiddo': {rules: [rule('Leech Seed', 1 / 3, 'Leech Seed (33%)', function (c) { return !c.foeSeeded; })]}
+      'Skiddo': { rules: [rule('Leech Seed', 1 / 3, 'Leech Seed (33%)',
+        function (c) { return !c.foeSeeded; })] }
     },
-    'Jake & Tess B2B (Route 9)': {'Vaporeon': {rules: [HEAL_BELL]}},
-    'Jake (Route 14)': {'Garchomp': {rules: [ROCKS]}, 'Vaporeon': {rules: [HEAL_BELL]}},
-    'Jake (Eclipse Base)': {'Garchomp': {rules: [ROCKS]}, 'Vaporeon': {rules: [HEAL_BELL]}},
-    'Tess (Frostveil)': {'Druddigon': {rules: [ROCKS]}},
+    'Jake & Tess B2B (Route 9)': { 'Vaporeon': { rules: [HEAL_BELL] } },
+    'Jake (Route 14)': { 'Garchomp': { rules: [ROCKS] }, 'Vaporeon': { rules: [HEAL_BELL] } },
+    'Jake (Eclipse Base)': { 'Garchomp': { rules: [ROCKS] }, 'Vaporeon': { rules: [HEAL_BELL] } },
+    'Tess (Frostveil)': { 'Druddigon': { rules: [ROCKS] } },
+    'Tess (Victory Road)': {
+      'Archaludon': { late: [SR50] },
+      'Gouging Fire': { late: [BULLDOZE25] }
+    },
+    'Tess 3 (Victory Road)': {
+      'Archaludon': { late: [SR50] },
+      'Gouging Fire': { late: [BULLDOZE25] }
+    },
+
+    // ---------- Team Eclipse ----------
     'Eclipse Admin Harry': {
-      'Vullaby': {rules: [rule('Mean Look', 1, 'Mean Look on turn 1', function (c) {
+      'Vullaby': { rules: [rule('Mean Look', 1, 'Mean Look on turn 1', function (c) {
         return c.firstTurn && c.target.types.indexOf('Ghost') < 0 && c.target.ability !== 'Magic Bounce';
-      })]}
+      })] }
     },
+
+    // ---------- Victory Road ----------
+    'articunofan153 (VR Singles)': {
+      'Iron Treads': { late: [SR50] },
+      'Samurott-Hisui': { late: [CEASELESS50] }
+    },
+    'Azuriter (VR Singles)': { 'Magcargo': { late: [SR50] } },
+    'Doodle (VR Singles)': { 'Excadrill': { rules: [SPIN], late: [SR50] } },
+    'Elmo (VR Singles)': { 'Kabutops': { rules: [SPIN], late: [STONE_AXE50] } },
+    'Nacho (VR Singles)': { 'Landorus-Therian': { late: [SR50] } },
+    'RuudDude (VR Singles)': { 'Ribombee': { late: [WEB50] } },
+    'ClairObscur (VR Singles)': { 'Banette': { late: [ENCORE50] } },
     'Gimmick (VR Singles)': {
-      'Araquanid': {webChance: 0.67},
-      'Cinderace': {rules: [rule('Court Change', 1, 'Sticky Web is on the foe side', function (c) { return c.hazards.web; })]}
+      'Araquanid': { late: [WEB67] },
+      'Cinderace': { rules: [COURT_CHANGE] }
+    },
+    'Gimmicksrule (VR Singles)': {
+      'Araquanid': { late: [WEB67] },
+      'Cinderace': { rules: [COURT_CHANGE] }
+    },
+    'Nico (VR Singles)': { 'Deoxys-Attack': { late: [SR50] } },
+    'Agency (VR Singles)': { 'Dragapult': { late: screensRules } },
+    'Might Dragon (VR Singles)': { 'Torkoal': { rules: [SPIN], late: [SR50] } },
+    'Eco McC (VR Doubles)': {
+      'Salamence': { late: [TAILWIND50] },
+      'Flutter Mane': { late: [ICY_WIND25] }
+    },
+    'Jahim (VR Doubles)': {
+      'Salamence': { late: [TAILWIND50] },
+      'Rillaboom': { late: [FAKE_OUT] }
+    },
+    'JoeNic (VR Singles)': {
+      'Landorus-Therian': { late: [SR50] },
+      'Glimmora': { rules: [MORTAL_SPIN] }
+    },
+    'JoeNic (kidd0s) (VR Singles)': {
+      'Landorus-Therian': { late: [SR50] },
+      'Glimmora': { rules: [MORTAL_SPIN] }
+    },
+    'Miku Snow (VR Doubles)': {
+      'Miraidon': { late: [DRAGON_CHEER25] },
+      'Ogerpon-Wellspring': { late: [FOLLOW_ME33, ENCORE50] },
+      'Landorus-Incarnate': { late: [SR50] }
+    },
+    'ObamaPrism (VR Doubles)': {
+      'Flutter Mane': { late: [ICY_WIND25] },
+      'Zapdos': { late: [TAILWIND50] }
     },
     'Osha (VR Doubles)': {
-      'Dragapult': {late: [SURF], partner: 'volcanion'},
-      'Garchomp': {late: [SURF], partner: 'volcanion'},
-      'Sneasler': {randomFakeOut: true}
+      'Dragapult': { late: [DRAGON_CHEER25, SURF] },
+      'Garchomp': { late: [SURF] },
+      'Sneasler': { late: [FAKE_OUT, COACHING25] },
+      'Samurott-Hisui': { late: [CEASELESS50] }
     },
-    'Jahim (VR Doubles)': {'Rillaboom': {randomFakeOut: true}},
+    'Percy (VR Singles)': {
+      'Ting Lu': { late: [SPIKES50] },
+      'Torkoal': { late: [SR50] }
+    },
     'Mr Tah (VR Doubles)': {
-      'Iron Hands': {randomFakeOut: true},
-      'Wailord': {partner: 'soak', late: [rule('Soak', 1 / 3, 'partner can exploit a Water type (33%)', function (c) {
-        var t = c.target.types, ab = c.target.ability;
-        return c.doubles && c.partnerSoak && !c.foeSub && !(t.length === 1 && t[0] === 'Water') &&
-          ab !== 'Magic Bounce' && ab !== 'Good As Gold';
-      })]}
-    }
+      'Iron Hands': { late: [FAKE_OUT] },
+      'Bronzong': { late: [ALLY_SWITCH25, TRICK_ROOM50] },
+      'Porygon2': { late: [TRICK_ROOM50] },
+      'Wailord': { late: [SOAK33] }
+    },
+    'MrTah (VR Doubles)': {
+      'Iron Hands': { late: [FAKE_OUT] },
+      'Bronzong': { late: [ALLY_SWITCH25, TRICK_ROOM50] },
+      'Porygon2': { late: [TRICK_ROOM50] },
+      'Wailord': { late: [SOAK33] }
+    },
+    'Resonancy (VR Doubles)': {
+      'Iron Jugulis': { late: [TAILWIND50, DRAGON_CHEER25] },
+      'Slowking-Galar': { late: [ACID_SPRAY33] }
+    },
+
+    // ---------- Pokemon League ----------
+    'Elite 4 Ice (Singles)': { 'Avalugg-Hisui': { rules: [SPIN], late: [SR50] } },
+    'Elite 4: Ice (Singles)': { 'Avalugg-Hisui': { rules: [SPIN], late: [SR50] } },
+    'Elite 4 Steel (Doubles)': { 'Skarmory': { late: [TAILWIND50] } },
+    'Elite 4: Steel (Doubles)': { 'Skarmory': { late: [TAILWIND50] } },
+    'Elite 4 Fighting (Singles)': { 'Great Tusk': { late: [SR50] } },
+    'Elite 4: Fighting (Singles)': { 'Great Tusk': { late: [SR50] } },
+    'Elite 4 Fairy (Doubles)': {
+      'Togekiss': { late: [TAILWIND50, FOLLOW_ME33] },
+      'Milotic': { late: [ICY_WIND25] }
+    },
+    'Elite 4: Fairy (Doubles)': {
+      'Togekiss': { late: [TAILWIND50, FOLLOW_ME33] },
+      'Milotic': { late: [ICY_WIND25] }
+    },
+    'Champion Brad (Singles)': { 'Kabutops': { rules: [SPIN], late: [STONE_AXE50] } },
+    'Champion Brad (VR Singles)': { 'Kabutops': { rules: [SPIN], late: [STONE_AXE50] } },
+    'Lando (Singles)': { 'Deoxys-Speed': { late: screensRules } },
+    'Lando (VR Singles)': { 'Deoxys-Speed': { late: screensRules } }
   };
+
   // setId: the set selector's value, "Species (Lvl N Trainer name)"
+  // Normalized lookup makes formatting differences (Mr Tah / MrTah, (Doubles) / (VR Doubles), etc.) match.
+  function normKey(s) {
+    return String(s || '')
+      .toLowerCase()
+      .replace(/\((?:vr\s*)?(?:singles|doubles|optional)\)/g, '')
+      .replace(/[^a-z0-9]/g, '');
+  }
+  function normSpecies(s) {
+    return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  }
+  var MANUALS_NORM = null;
+  function manualsNorm() {
+    if (MANUALS_NORM) return MANUALS_NORM;
+    MANUALS_NORM = {};
+    Object.keys(MANUALS).forEach(function (t) {
+      var n = normKey(t);
+      if (!MANUALS_NORM[n]) MANUALS_NORM[n] = MANUALS[t];
+    });
+    return MANUALS_NORM;
+  }
+  function lookupManual(table, species) {
+    if (!table) return null;
+    if (has(table, species)) return table[species];
+    var ns = normSpecies(species);
+    for (var k in table) {
+      if (Object.prototype.hasOwnProperty.call(table, k) && normSpecies(k) === ns) return table[k];
+    }
+    return null;
+  }
   function manualFor(setId) {
     var m = /^(.*?) \((.*)\)$/.exec(setId || '');
     if (!m) return null;
     var trainer = m[2].replace(/^Lvl \d+ /, '').replace(/ \[\d+\]$/, '');
-    if (!has(MANUALS, trainer)) return null;
     var species = m[1].replace(/-Mega(-[XYZ])?$/, '');
-    return has(MANUALS[trainer], species) ? MANUALS[trainer][species] : null;
+    if (has(MANUALS, trainer)) {
+      var hit = lookupManual(MANUALS[trainer], species);
+      if (hit) return hit;
+    }
+    var nt = normKey(trainer);
+    var idx = manualsNorm();
+    if (idx[nt]) {
+      var hit2 = lookupManual(idx[nt], species);
+      if (hit2) return hit2;
+    }
+    return null;
   }
 
   // ---------- damage layer ----------
@@ -411,6 +602,35 @@
   }
 
   // ---------- clauses ----------
+  // 1: manual strategies — ONLY for the trainer+species pairs listed in the sheet.
+  // No generic utility rules here: anything without a manual falls straight through.
+  function clauseUtility(ctx, moves) {
+    var manual = ctx.manual;
+    if (!manual) return null;
+    var tg = ctx.target, rem = 1, out = [];
+    function usable(m) { return ctx.info(m).status || dmg(ctx, ctx.ai, tg, m) > 0; } // skip immune targets
+    function of(list) {
+      return moves.filter(function (m) { return list.indexOf(m) >= 0 && usable(m); });
+    }
+    function runRules(list) {
+      (list || []).forEach(function (r) {
+        if (rem < 1e-9) return;
+        if (r.when && !r.when(ctx)) return;
+        var cands = of([r.move]);
+        if (!cands.length) return;
+        cands.forEach(function (m) {
+          out.push({move: m, prob: rem * r.p / cands.length, clause: 1, why: 'sheet manual: ' + r.why});
+        });
+        rem *= (1 - r.p);
+      });
+    }
+    runRules(manual.rules);
+    var seesKO = damagers(ctx, moves).some(function (e) { return e.dmg >= tg.curHP; });
+    if (seesKO) return out.length ? out : null;
+    runRules(manual.late);
+    return out.length ? out : null;
+  }
+
   // 2: 33% chance of setup on a free turn / paralyzed / frozen special attacker / burnt physical attacker
   function clause2(ctx, moves) {
     var tg = ctx.target, why = null;
@@ -519,74 +739,6 @@
     var sm = setupMoves(moves, ctx.canZ);
     if (!sm.length) return null;
     return uniform(names(sm), 9, 'setup: ' + why);
-  }
-
-  // 1: manual strategies (trainer-sheet utility moves). Each rule below only runs when the AI sees no KO (Rapid Spin excepted) and rolls its
-  // own chance in the listed order; whatever probability is left falls through to the next clause.
-  function ownHazards(ctx) {
-    var side = ctx.aiSide;
-    return !!(ctx.aiWebOrTSpikes || side && (side.isSR || side.spikes > 0 || side.steelsurge || side.vinelash ||
-      side.wildfire || side.cannonade || side.volcalith));
-  }
-  function clauseUtility(ctx, moves) {
-    var tg = ctx.target, side = ctx.aiSide || {}, hz = ctx.hazards || {}, rem = 1, out = [];
-    var seesKO = damagers(ctx, moves).some(function (e) { return e.dmg >= tg.curHP; });
-    function usable(m) { return ctx.info(m).status || dmg(ctx, ctx.ai, tg, m) > 0; } // skip immune targets
-    function of(list) {
-      return moves.filter(function (m) { return list.indexOf(m) >= 0 && usable(m); });
-    }
-    function inGroup(group) {
-      return moves.filter(function (m) { return has(group, m) && usable(m); });
-    }
-    var manual = ctx.manual || {};
-    function manualRules(list) {
-      (list || []).forEach(function (r) {
-        if (r.when(ctx)) rule(of([r.move]), r.p, 'sheet manual: ' + r.why);
-      });
-    }
-    function rule(cands, p, why) {
-      if (rem < 1e-9 || !cands.length) return;
-      cands.forEach(function (m) {
-        out.push({move: m, prob: rem * p / cands.length, clause: 1, why: why});
-      });
-      rem *= (1 - p);
-    }
-    // always: clear hazards on its own side (even if it sees a KO)
-    if (ownHazards(ctx)) rule(of(['Rapid Spin', 'Mortal Spin']), 1, 'hazards on own side: spin them away');
-    manualRules(manual.rules);
-    if (seesKO) return out.length ? out : null;
-
-    rule(of(['Fake Out']), 1, 'Fake Out (no KO seen)');
-    if (!hz.sr) rule(of(['Stealth Rock', 'Stone Axe']), 0.5, 'set Stealth Rock (50%)');
-    var webP = manual.webChance || 0.5;
-    if (!hz.web) rule(of(['Sticky Web']), webP, 'set Sticky Web (' + Math.round(webP * 100) + '%)');
-    var layers = [];
-    if ((hz.spikes || 0) < 3) layers.push('Spikes', 'Ceaseless Edge');
-    if ((hz.tspikes || 0) < 2) layers.push('Toxic Spikes');
-    rule(of(layers), 0.5, 'add a hazard layer (50%)');
-
-    var slowerRaw = ctx.ai.stats.spe < tg.stats.spe;
-    var speedField = [];
-    if (slowerRaw && !ctx.trickRoom) speedField.push('Trick Room');
-    if (slowerRaw && !side.isTailwind) speedField.push('Tailwind');
-    rule(of(speedField), 0.5, 'slower than the foe: Trick Room / Tailwind (50%)');
-
-    var phys = isPhysicalAttacker(tg), spec = isSpecialAttacker(tg), mixed = !phys && !spec, screens = [];
-    if (!side.isReflect && (phys || mixed)) screens.push('Reflect');
-    if (!side.isLightScreen && (spec || mixed)) screens.push('Light Screen');
-    rule(of(screens), 0.5, 'screens (50%)');
-
-    var snow = ctx.field && (ctx.field.weather === 'Snow' || ctx.field.weather === 'Hail');
-    if (snow && !side.isAuroraVeil) rule(of(['Aurora Veil']), 0.5, 'Aurora Veil in snow (50%)');
-    if ((tg.moveCats || []).indexOf('Status') >= 0) rule(of(['Magic Coat']), 0.25, 'foe has a status move (25%)');
-    rule(inGroup(SPEED_DROP), 0.25, 'speed control (25%)');
-    if (!ctx.aiFaster) rule(inGroup(SPEED_BOOST), 1 / 3, 'slower than the foe: speed boost (33%)');
-    rule(inGroup(DEF_DROP), 1 / 3, 'Def/SpD drop (33%)');
-    rule(inGroup(REDIRECT), 1 / 3, 'redirection (33%)');
-    if (tg.lastMoveStatus && !ctx.freeTurn) rule(of(['Encore']), 0.5, "foe's last move was a status move (50%)");
-    rule(inGroup(TEAM_SUPPORT), 0.25, 'team support (25%)');
-    manualRules(manual.late);
-    return out.length ? out : null;
   }
 
   // 10: status moves by score (base 5, minus an accuracy penalty)
