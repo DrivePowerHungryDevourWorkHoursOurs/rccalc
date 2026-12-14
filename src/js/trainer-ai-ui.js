@@ -62,8 +62,17 @@
 		}
 	}
 
+	// The AI's set id lives outside #aiOptions (in the #p2 set selector). The trainer-sheet
+	// manual strategies in trainer-ai.js are keyed off it (manualFor(opt.aiSetId)), so read
+	// it straight from the selector and pass it through with the options.
+	function currentAiSetId() {
+		var v = $("#p2 input.set-selector").first().val();
+		return v || undefined;
+	}
+
 	function renderAI() {
 		var aiOptions = createAiOptionsDict();
+		aiOptions.aiSetId = currentAiSetId(); // needed for the trainer-sheet manuals
 		var enabled = !!aiOptions.enableAiOpt;
 		setVisible(enabled);
 		if (!enabled || !damageResults) return; // AI off: nothing is computed
