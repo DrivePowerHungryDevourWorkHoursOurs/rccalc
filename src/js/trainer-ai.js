@@ -184,7 +184,7 @@
       'Chinchou': { rules: [rule('Charge Beam', 1, 'Charge Beam on turn 1',
         function (c) { return c.firstTurn; })] }
     },
-    'Gym Leader Sebastian': { 'Torkoal': { rules: [ROCKS, SPIN] } },
+    'Gym Leader Sebastian': { 'Carkol': { rules: [SR50] } },
     'Gym Leader Quentin': {
       'Pelipper': { rules: [rule('U-turn', 1, 'foe is Electric type',
         function (c) { return c.target.types.indexOf('Electric') >= 0; })] },
