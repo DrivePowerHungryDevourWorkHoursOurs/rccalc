@@ -6,7 +6,7 @@
 // (e.g. the 33% setup roll) falls through to the later clauses.
 
 (function (root) {
-  var VERSION = 'r11 (drawback table)';
+  var VERSION = 'r12 (sheet manuals)';
   var ROLL_INDEX = 7; // "the eighth roll": 8th of the 16 damage rolls (0-based index 7)
   var SWITCHING = 'Switching';
   var STATUS_MIN_SCORE = -Infinity; // spec gives no cutoff for the status clause
@@ -100,6 +100,89 @@
   function isRain(ctx) { var w = ctx.field && ctx.field.weather; return w === 'Rain' || w === 'Heavy Rain'; }
   function isGrounded(mon) {
     return (mon.types || []).indexOf('Flying') < 0 && mon.ability !== 'Levitate' && mon.item !== 'Air Balloon';
+  }
+
+  // ---------- trainer-sheet manual strategies ----------
+  // Only the manuals that the generic clause 1 rules don't already cover. Keyed by trainer name (set name without
+  // "Lvl N "), then species. They apply to nobody else.
+  //   rules: rolled before the generic rules, even when the AI sees a KO
+  //   late:  rolled after the generic rules, only when the AI sees no KO
+  function rule(move, p, why, when) { return {move: move, p: p, why: why, when: when}; }
+  var ROCKS = rule('Stealth Rock', 1, 'set Stealth Rock if not up', function (c) { return !c.hazards.sr; });
+  var TSPIKES = rule('Toxic Spikes', 1, 'set Toxic Spikes if not up', function (c) { return !c.hazards.tspikes; });
+  var RAIN = rule('Rain Dance', 1, 'set rain if not raining', function (c) { return !isRain(c); });
+  var SUN = rule('Sunny Day', 1, 'set sun if not sunny', function (c) { return !isSun(c); });
+  var SUN_THEN_TAILWIND = rule('Tailwind', 1, 'Tailwind if not up', function (c) { return !c.aiSide.isTailwind; });
+  var HEAL_BELL = rule('Heal Bell', 1, 'cure own status', function (c) { return !!c.ai.status; });
+  var SURF = rule('Surf', 0.5, 'partner Volcanion (50%)', function (c) { return c.doubles && c.partnerVolcanion; });
+
+  var MANUALS = {
+    'Gym Leader Chad': {
+      'Geodude-Alola': {rules: [ROCKS]},
+      'Geodude': {rules: [ROCKS]},
+      'Chinchou': {rules: [rule('Charge Beam', 1, 'Charge Beam on turn 1', function (c) { return c.firstTurn; })]}
+    },
+    'Gym Leader Sebastian': {'Torkoal': {rules: [ROCKS]}},
+    'Gym Leader Quentin': {
+      'Pelipper': {rules: [rule('U-turn', 1, 'foe is Electric type',
+        function (c) { return c.target.types.indexOf('Electric') >= 0; })]},
+      'Tentacruel': {rules: [TSPIKES]},
+      'Ludicolo': {rules: [RAIN]}
+    },
+    'Gym Leader Fissy (Doubles)': {
+      'Whimsicott': {rules: [SUN, SUN_THEN_TAILWIND]},
+      'Jumpluff': {rules: [SUN, SUN_THEN_TAILWIND]}
+    },
+    'Gym Leader Chad Rematch (Optional)': {
+      'Tapu Koko': {rules: [
+        rule('Reflect', 1, 'set Reflect if not up', function (c) { return !c.aiSide.isReflect; }),
+        rule('Light Screen', 1, 'set Light Screen if not up', function (c) { return !c.aiSide.isLightScreen; })]},
+      'Rotom-Wash': {rules: [rule('Defog', 1, 'hazards on own side', function (c) { return ownHazards(c); })]}
+    },
+    'Gym Leader Sebastian Rematch (Optional)': {'Torkoal': {rules: [ROCKS]}},
+    'Gym Leader Quentin Rematch (Optional)': {
+      'Tentacruel': {rules: [TSPIKES]},
+      'Ludicolo': {rules: [RAIN]}
+    },
+    'Jake (Route 5)': {
+      'Skiddo': {rules: [rule('Leech Seed', 1 / 3, 'Leech Seed (33%)', function (c) { return !c.foeSeeded; })]}
+    },
+    'Jake & Tess B2B (Route 9)': {'Vaporeon': {rules: [HEAL_BELL]}},
+    'Jake (Route 14)': {'Garchomp': {rules: [ROCKS]}, 'Vaporeon': {rules: [HEAL_BELL]}},
+    'Jake (Eclipse Base)': {'Garchomp': {rules: [ROCKS]}, 'Vaporeon': {rules: [HEAL_BELL]}},
+    'Tess (Frostveil)': {'Druddigon': {rules: [ROCKS]}},
+    'Eclipse Admin Harry': {
+      'Vullaby': {rules: [rule('Mean Look', 1, 'Mean Look on turn 1', function (c) {
+        return c.firstTurn && c.target.types.indexOf('Ghost') < 0 && c.target.ability !== 'Magic Bounce';
+      })]}
+    },
+    'Gimmick (VR Singles)': {
+      'Araquanid': {webChance: 0.67},
+      'Cinderace': {rules: [rule('Court Change', 1, 'Sticky Web is on the foe side', function (c) { return c.hazards.web; })]}
+    },
+    'Osha (VR Doubles)': {
+      'Dragapult': {late: [SURF], partner: 'volcanion'},
+      'Garchomp': {late: [SURF], partner: 'volcanion'},
+      'Sneasler': {randomFakeOut: true}
+    },
+    'Jahim (VR Doubles)': {'Rillaboom': {randomFakeOut: true}},
+    'Mr Tah (VR Doubles)': {
+      'Iron Hands': {randomFakeOut: true},
+      'Wailord': {partner: 'soak', late: [rule('Soak', 1 / 3, 'partner can exploit a Water type (33%)', function (c) {
+        var t = c.target.types, ab = c.target.ability;
+        return c.doubles && c.partnerSoak && !c.foeSub && !(t.length === 1 && t[0] === 'Water') &&
+          ab !== 'Magic Bounce' && ab !== 'Good As Gold';
+      })]}
+    }
+  };
+  // setId: the set selector's value, "Species (Lvl N Trainer name)"
+  function manualFor(setId) {
+    var m = /^(.*?) \((.*)\)$/.exec(setId || '');
+    if (!m) return null;
+    var trainer = m[2].replace(/^Lvl \d+ /, '').replace(/ \[\d+\]$/, '');
+    if (!has(MANUALS, trainer)) return null;
+    var species = m[1].replace(/-Mega(-[XYZ])?$/, '');
+    return has(MANUALS[trainer], species) ? MANUALS[trainer][species] : null;
   }
 
   // ---------- damage layer ----------
@@ -440,9 +523,10 @@
 
   // 1: manual strategies (trainer-sheet utility moves). Each rule below only runs when the AI sees no KO (Rapid Spin excepted) and rolls its
   // own chance in the listed order; whatever probability is left falls through to the next clause.
-  function ownHazards(side) {
-    return !!(side && (side.isSR || side.spikes > 0 || side.steelsurge || side.vinelash || side.wildfire ||
-      side.cannonade || side.volcalith));
+  function ownHazards(ctx) {
+    var side = ctx.aiSide;
+    return !!(ctx.aiWebOrTSpikes || side && (side.isSR || side.spikes > 0 || side.steelsurge || side.vinelash ||
+      side.wildfire || side.cannonade || side.volcalith));
   }
   function clauseUtility(ctx, moves) {
     var tg = ctx.target, side = ctx.aiSide || {}, hz = ctx.hazards || {}, rem = 1, out = [];
@@ -454,6 +538,12 @@
     function inGroup(group) {
       return moves.filter(function (m) { return has(group, m) && usable(m); });
     }
+    var manual = ctx.manual || {};
+    function manualRules(list) {
+      (list || []).forEach(function (r) {
+        if (r.when(ctx)) rule(of([r.move]), r.p, 'sheet manual: ' + r.why);
+      });
+    }
     function rule(cands, p, why) {
       if (rem < 1e-9 || !cands.length) return;
       cands.forEach(function (m) {
@@ -462,12 +552,14 @@
       rem *= (1 - p);
     }
     // always: clear hazards on its own side (even if it sees a KO)
-    if (ownHazards(side)) rule(of(['Rapid Spin', 'Mortal Spin']), 1, 'hazards on own side: spin them away');
+    if (ownHazards(ctx)) rule(of(['Rapid Spin', 'Mortal Spin']), 1, 'hazards on own side: spin them away');
+    manualRules(manual.rules);
     if (seesKO) return out.length ? out : null;
 
     rule(of(['Fake Out']), 1, 'Fake Out (no KO seen)');
     if (!hz.sr) rule(of(['Stealth Rock', 'Stone Axe']), 0.5, 'set Stealth Rock (50%)');
-    if (!hz.web) rule(of(['Sticky Web']), 0.5, 'set Sticky Web (50%)');
+    var webP = manual.webChance || 0.5;
+    if (!hz.web) rule(of(['Sticky Web']), webP, 'set Sticky Web (' + Math.round(webP * 100) + '%)');
     var layers = [];
     if ((hz.spikes || 0) < 3) layers.push('Spikes', 'Ceaseless Edge');
     if ((hz.tspikes || 0) < 2) layers.push('Toxic Spikes');
@@ -493,6 +585,7 @@
     rule(inGroup(REDIRECT), 1 / 3, 'redirection (33%)');
     if (tg.lastMoveStatus && !ctx.freeTurn) rule(of(['Encore']), 0.5, "foe's last move was a status move (50%)");
     rule(inGroup(TEAM_SUPPORT), 0.25, 'team support (25%)');
+    manualRules(manual.late);
     return out.length ? out : null;
   }
 
@@ -714,6 +807,10 @@
       doubles: field.gameType !== 'Singles',
       field: {weather: field.weather, terrain: field.terrain},
       aiSide: field.attackerSide,
+      manual: manualFor(opt.aiSetId),
+      aiWebOrTSpikes: !!opt.aiWebAiOpt || +opt.aiTSpikesAiOpt > 0,
+      foeSeeded: !!field.defenderSide.isSeeded,
+      partnerVolcanion: !!opt.partnerVolcanionAiOpt, partnerSoak: !!opt.partnerSoakAiOpt,
       // Side only tracks Stealth Rock and Spikes; Toxic Spikes and Sticky Web come from the options.
       hazards: {
         sr: field.defenderSide.isSR, spikes: field.defenderSide.spikes,
@@ -755,6 +852,7 @@
   function generateMoveDist(damageResults, aiOptions) { return analyze(damageResults, aiOptions).dist; }
 
   var api = {
+    manualFor: manualFor,
     aiDamage: aiDamage, buildCtx: buildCtx, statusKind: statusKind,
     version: VERSION, debug: debug, analyze: analyze, generateMoveDist: generateMoveDist,
     chooseMove: chooseMove, legalMoves: legalMoves, isRedundant: isRedundant, eighthRoll: eighthRoll,

@@ -3,15 +3,38 @@
 	var saved = {};
 	var REDIRECT = {"Sap Sipper": "Grass", "Lightning Rod": "Electric", "Storm Drain": "Water"};
 
-	function score(me, other) {
+	function foeCtx(me, extra) {
 		var ai = damageResults[1][0].attacker, field = damageResults[1][0].field;
 		var back = damageResults[0][0].field;
 		var results = [
 			me.moves.map(function (m) { return calc.calculate(GENERATION, me.mon, ai, m, back); }),
 			damageResults[1].map(function (r) { return calc.calculate(GENERATION, ai, me.mon, r.move, field); })
 		];
-		var trick = $("#trickRoomAiOpt").prop("checked");
-		var ctx = TrainerAI.buildCtx(results, {trickRoomAiOpt: trick});
+		var opts = {trickRoomAiOpt: $("#trickRoomAiOpt").prop("checked")};
+		Object.keys(extra || {}).forEach(function (k) { opts[k] = extra[k]; });
+		return {results: results, ctx: TrainerAI.buildCtx(results, opts)};
+	}
+
+	// Pokemon whose sheet manual says Fake Out hits a random foe (unless immune): 50/50, or 100% on the one that isn't immune
+	var FAKE_OUT_BLOCKERS = ["Armor Tail", "Queenly Majesty", "Dazzling"];
+	function fakeOutLine() {
+		var m = TrainerAI.manualFor($("#p2 input.set-selector").val());
+		if (!m || !m.randomFakeOut) return "";
+		var ok = {};
+		["left", "right"].forEach(function (side) {
+			var f = foeCtx(saved[side], {firstTurnOutAiOpt: $("#firstTurnOutAiOpt").prop("checked")}), ctx = f.ctx;
+			if (ctx.ai.moves.indexOf("Fake Out") < 0) return;
+			ok[side] = !TrainerAI.isRedundant(ctx, "Fake Out") && FAKE_OUT_BLOCKERS.indexOf(ctx.target.ability) < 0;
+		});
+		var live = ["left", "right"].filter(function (s) { return ok[s]; });
+		if (!live.length) return "";
+		var share = live.length === 2 ? "50% each" : "100%";
+		return ". Fake Out (if used): " + live.map(function (s) { return saved[s].mon.name; }).join(" / ") + " " + share +
+			(live.length === 1 ? " (other is immune)" : "");
+	}
+
+	function score(me, other) {
+		var f = foeCtx(me), results = f.results, ctx = f.ctx;
 		var total = 0;
 		results[1].forEach(function (r) {
 			var name = r.move.name, type = r.move.type;
@@ -86,7 +109,7 @@
 			var l = score(saved.left, saved.right), r = score(saved.right, saved.left);
 			var pick = r > l ? saved.right : saved.left; // ties go left
 			$out.text("Targets " + pick.mon.name + " (left " + saved.left.mon.name + ": " + l +
-				", right " + saved.right.mon.name + ": " + r + ")");
+				", right " + saved.right.mon.name + ": " + r + ")" + fakeOutLine());
 		} catch (e) {
 			$out.text("Targeting error: " + e.message);
 			if (window.console) console.error(e);
