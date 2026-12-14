@@ -51,10 +51,21 @@
 		var m = /^(.*?) \((.*)\)$/.exec(id || "");
 		return m ? {species: m[1], set: m[2]} : null;
 	}
+	// Same grouping as the Trainer Party panel: "Lvl 74 Zeek (Doubles)" and "Lvl 75 Zeek (Doubles)" are one trainer.
+	var TRAINER_RE = /^Lvl (\d+) (.+?)(?: \[\d+\])?$/;
+	function trainerOf(setName) { var m = TRAINER_RE.exec(setName); return m ? m[2] : setName; }
+	// The set key species n uses for this trainer (exact match first, then any level of the same trainer)
+	function setFor(n, setName) {
+		if (!setdex[n]) return null;
+		if (setdex[n][setName]) return setName;
+		var t = trainerOf(setName);
+		return Object.keys(setdex[n]).filter(function (k) { return TRAINER_RE.test(k) && trainerOf(k) === t; })[0] || null;
+	}
 	function analyzeBench(entry, setName, active, foe, env, opt) {
 		var parts = entry.split(":"), name = parts[0].trim();
-		if (!setdex[name] || !setdex[name][setName]) return {name: name, score: -10, why: ["no set found"]};
-		var p = createPokemon(name + " (" + setName + ")");
+		var own = setFor(name, setName);
+		if (!own) return {name: name, score: -10, why: ["no set found"]};
+		var p = createPokemon(name + " (" + own + ")");
 		var isActive = name === active.name;
 		if (isActive) p.originalCurHP = active.curHP();
 		else if (parts[1] !== undefined && !isNaN(parseFloat(parts[1]))) {
@@ -96,7 +107,7 @@
 		});
 		var c = {
 			active: isActive, hp: p.curHP(), maxHP: p.maxHP(), last: last, maxHit: maxHit, moves: moves,
-			mega: /ite( [XY])?$/.test(p.item || "") && p.item !== "Eviolite",
+			mega: /ite( [XYZ])?$/.test(p.item || "") && p.item !== "Eviolite",
 			rock: side.isSR && !boots && !guard ? rock : 0,
 			spikes: grounded && !boots && !guard ? side.spikes : 0,
 			tspikes: grounded && !boots && !has("Poison") && !has("Steel") ? +opt.aiTSpikesAiOpt : 0,
@@ -111,46 +122,51 @@
 	}
 	// Team picker: one toggle chip per species that has a set under this trainer name, plus an optional HP %.
 	// The chips write the hidden .aiTeam input ("Name:50, Name, ...") that the rest of this file reads.
-	var editorKey = null, editorNames = [], teamState = {};
+	var editorKey = null, editorTrainer = null, editorNames = [], teamState = {};
 	// Forms a Pokemon only turns into after it is out (Megas, Primals, Gmax, Hero/Busted/Blade, ...).
 	// The AI calculates the base form until then, so these start switched off.
 	var FORM_RE = /-(Mega(-[XYZ])?|Primal|Ultra|Gmax|Eternamax|Terastal|Stellar|Tera|Hero|Busted|Blade|Zen|Galar-Zen|School|Noice|Hangry|Gulping|Gorging|Pirouette|Ash|Complete|Sunshine|Sunny|Rainy|Snowy)$/;
 	function turnsIntoForm(name, setName) {
-		var item = setdex[name][setName].item || "";
+		var item = setdex[name][setFor(name, setName)].item || "";
 		return FORM_RE.test(name) || (/ite( [XY])?$/.test(item) && item !== "Eviolite") || /^(Red|Blue) Orb$/.test(item);
 	}
 	function writeTeam(trigger) {
-		var st = teamState[editorKey.split("|")[0]], parts = [];
+		var st = teamState[editorTrainer], parts = [];
 		editorNames.forEach(function (n) {
 			var e = st[n];
-			if (!e.on && !e.active) return;
+			if ((!e.on && !e.active) || e.sameMon) return;
 			parts.push(n + (!e.active && e.pct !== "" && !isNaN(parseFloat(e.pct)) ? ":" + parseFloat(e.pct) : ""));
 		});
 		$(".aiTeam").val(parts.join(", "));
 		if (trigger) $(".aiTeam").trigger("change");
 	}
 	function syncEditor(setName, active) {
-		var names = Object.keys(setdex).filter(function (n) { return setdex[n][setName]; });
+		var trainer = trainerOf(setName);
+		var names = Object.keys(setdex).filter(function (n) { return setFor(n, setName); });
 		// Party order = the sets' "slot" numbers (same as the Trainer Party panel); ties keep dex order
 		names = names.map(function (n, i) {
-			var slot = setdex[n][setName].slot;
+			var slot = setdex[n][setFor(n, setName)].slot;
 			return {n: n, i: i, slot: slot == null ? 99 : slot};
 		}).sort(function (a, b) { return a.slot - b.slot || a.i - b.i; })
 			.map(function (e) { return e.n; });
-		var key = [setName, active.name].concat(names).join("|");
+		var key = [trainer, active.name].concat(names).join("|");
 		if (key === editorKey) return;
 		editorKey = key;
+		editorTrainer = trainer;
 		editorNames = names;
-		var st = teamState[setName] = teamState[setName] || {};
+		// A Pokemon that already Mega Evolved is its base form: that base entry is the same Pokemon, not a bench slot
+		var baseOfActive = (/^(.*)-Mega(-[XYZ])?$/.exec(active.name) || [])[1];
+		var st = teamState[trainer] = teamState[trainer] || {};
 		var $ed = $("#aiHpEditor").empty();
 		names.forEach(function (n) {
 			var e = st[n] = st[n] || {on: !turnsIntoForm(n, setName), pct: ""};
 			e.active = n === active.name;
-			var on = e.on || e.active;
+			e.sameMon = n === baseOfActive;
+			var on = (e.on || e.active) && !e.sameMon;
 			var $chip = $('<span class="ai-chip">').toggleClass("off", !on);
-			var $cb = $('<input type="checkbox">').prop("checked", on).prop("disabled", e.active);
+			var $cb = $('<input type="checkbox">').prop("checked", on).prop("disabled", e.active || e.sameMon);
 			var $pct = $('<input inputmode="decimal" maxlength="3" placeholder="100" title="HP % (blank = full)">')
-				.val(e.active ? "" : e.pct).prop("disabled", e.active || !on).toggle(!e.active);
+				.val(e.active ? "" : e.pct).prop("disabled", e.active || e.sameMon || !on).toggle(!e.active);
 			$cb.on("change", function () {
 				e.on = this.checked;
 				$chip.toggleClass("off", !e.on);
@@ -158,7 +174,7 @@
 				writeTeam(true);
 			});
 			$pct.on("input change", function () { e.pct = $.trim($(this).val()); writeTeam(true); });
-			$chip.attr("title", e.active ? "Currently active (uses its real HP)" : turnsIntoForm(n, setName) ? "Turns into another form after switching in" : "")
+			$chip.attr("title", e.active ? "Currently active (uses its real HP)" : e.sameMon ? "Already Mega Evolved: this is the active Pokemon" : turnsIntoForm(n, setName) ? "Turns into another form after switching in" : "")
 				.append($("<label>").append($cb).append(" " + n + (e.active ? " (active)" : "")))
 				.append($pct).append(e.active ? "" : "%");
 			$ed.append($chip);
