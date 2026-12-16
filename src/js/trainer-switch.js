@@ -7,7 +7,13 @@
 		if (c.active || c.hp <= 0 || (env.trapped && env.mode !== "faint")) return {score: -10, why: ["can't switch in"]};
 		if (env.mode === "mid" && c.mega) return {score: -10, why: ["Mega Stone mid-turn"]};
 		if (c.last) {
-			if (c.last.dmg * 2 < c.hp) add(0.4 - c.last.dmg / c.hp, "last move isn't a 2HKO");
+			if (c.last.dmg * 2 < c.hp) {
+			// Map damage ratio [0, 0.5] → score [1.0, 0.1]
+			var ratio = c.last.dmg / c.hp;
+			var rawScore = 1.0 - ratio * 1.8;
+			var score = Math.floor(rawScore * 10) / 10; // round down to nearest 10th
+			add(score, "last move isn't a 2HKO");
+		}
 			if (c.last.immune) add(1, "immune to last move");
 			if (c.last.fails) add(2, "last move fails");
 		}

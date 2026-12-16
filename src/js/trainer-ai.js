@@ -182,9 +182,12 @@
       'Geodude-Alola': { rules: [ROCKS] },
       'Geodude': { rules: [ROCKS] },
       'Chinchou': { rules: [rule('Charge Beam', 1, 'Charge Beam on turn 1',
-        function (c) { return c.firstTurn; })] }
+        function (c) { return c.firstTurn; })] },
+      'Pikachu': { rules: [FAKE_OUT_FIRST] }
     },
-    'Gym Leader Sebastian': { 'Carkol': { rules: [SR50] } },
+    'Gym Leader Sebastian':
+    {'Carkol': { rules: [SR] },
+    'Torracat': { rules: [FAKE_OUT_FIRST] }},
     'Gym Leader Quentin': {
       'Pelipper': { rules: [rule('U-turn', 1, 'foe is Electric type',
         function (c) { return c.target.types.indexOf('Electric') >= 0; })] },

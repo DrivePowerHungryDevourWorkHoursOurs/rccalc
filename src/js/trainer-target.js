@@ -33,6 +33,19 @@
 			(live.length === 1 ? " (other is immune)" : "");
 	}
 
+	function totalDamage(result) {
+		var d = result.damage;
+		if (typeof d === 'number') return d;
+		// Single hit: array of 16 rolls
+		if (typeof d[0] === 'number') {
+			return d.length > 7 ? d[7] : d[d.length - 1];
+		}
+		// Multi-hit: array of hits, each hit is an array of 16 rolls
+		return d.reduce(function (sum, hit) {
+			return sum + (hit.length > 7 ? hit[7] : hit[hit.length - 1]);
+		}, 0);
+}
+
 	function score(me, other) {
 		var f = foeCtx(me), results = f.results, ctx = f.ctx;
 		var total = 0;
@@ -43,7 +56,7 @@
 				if (TrainerAI.statusKind(name) && !TrainerAI.isRedundant(ctx, name)) total += 2;
 				return;
 			}
-			var d = ctx.calc(ctx.ai, ctx.target, name).damage;
+			var d = totalDamage(ctx.calc(ctx.ai, ctx.target, name));
 			var faster = ctx.aiFaster ? 1 : 0;
 			if (d >= ctx.target.curHP) total += 2 + (r.move.priority > 0 ? 2 : 0) + faster;
 			else if (d * 2 >= ctx.target.maxHP) total += 1 + faster;
