@@ -140,6 +140,9 @@
   var WEB50 = rule('Sticky Web', 0.5, 'Sticky Web 50% (no KO)', function (c) { return !c.hazards.web; });
   var WEB67 = rule('Sticky Web', 0.67, 'Sticky Web 67% (no KO)', function (c) { return !c.hazards.web; });
   var FAKE_OUT = rule('Fake Out', 1, 'Fake Out (no KO)', function () { return true; });
+  // Pre-KO: Fake Out on turn 1. Immune targets (Ghost, Inner Focus, Shield Dust, Psychic Terrain, Dazzling-type
+  // abilities...) are filtered out by legalMoves/isRedundant and by clauseUtility's damage check.
+  var FAKE_OUT_FIRST = rule('Fake Out', 1, 'Fake Out on turn 1', function (c) { return c.firstTurn; });
   var TAILWIND50 = rule('Tailwind', 0.5, 'Tailwind 50% (no KO, slower)',
     function (c) { return !c.aiSide.isTailwind && slowerThanFoe(c); });
   var ICY_WIND25 = rule('Icy Wind', 0.25, 'Icy Wind 25% (no KO)', function () { return true; });
@@ -185,9 +188,10 @@
         function (c) { return c.firstTurn; })] },
       'Pikachu': { rules: [FAKE_OUT_FIRST] }
     },
-    'Gym Leader Sebastian':
-    {'Carkol': { rules: [SR] },
-    'Torracat': { rules: [FAKE_OUT_FIRST] }},
+    'Gym Leader Sebastian': {
+      'Carkol': { rules: [ROCKS] },
+      'Torracat': { rules: [FAKE_OUT_FIRST] }
+    },
     'Gym Leader Quentin': {
       'Pelipper': { rules: [rule('U-turn', 1, 'foe is Electric type',
         function (c) { return c.target.types.indexOf('Electric') >= 0; })] },
@@ -565,6 +569,7 @@
     if ((m === 'Fake Out' || m === 'First Impression') && !ctx.firstTurn) return true;
     if (m === 'Fake Out' && (tAb === 'Inner Focus' || tAb === 'Shield Dust')) return true;
     if (info.priority > 0 && terrain === 'Psychic' && isGrounded(tg)) return true;
+    if (info.priority > 0 && ['Armor Tail', 'Queenly Majesty', 'Dazzling'].indexOf(tAb) >= 0) return true;
     if (m === 'Belly Drum' || m === 'Clangorous Soul' || m === 'Fillet Away') {
       if (ai.curHP < ai.maxHP / 2) return true;
     }
@@ -921,7 +926,9 @@
     mv.isCrit = false;
     if (multi) {
       var max = Array.isArray(multi) ? multi[1] : multi;
-      var min = Array.isArray(multi) ? multi[0] : data.multiaccuracy ? 1 : multi;
+      // Fixed-count moves (Double Kick, Triple Axel, Triple Kick, Population Bomb...) count every hit. They used
+      // to drop to 1 hit when the move had per-hit accuracy checks, which only scored Triple Axel's 20 BP first hit.
+      var min = Array.isArray(multi) ? multi[0] : multi;
       if (attacker.item === 'Loaded Dice' && max > 3) min = Math.max(min, 4);
       mv.hits = attacker.ability === 'Skill Link' ? max : min;
     }

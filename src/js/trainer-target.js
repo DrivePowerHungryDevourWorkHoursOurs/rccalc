@@ -33,18 +33,9 @@
 			(live.length === 1 ? " (other is immune)" : "");
 	}
 
-	function totalDamage(result) {
-		var d = result.damage;
-		if (typeof d === 'number') return d;
-		// Single hit: array of 16 rolls
-		if (typeof d[0] === 'number') {
-			return d.length > 7 ? d[7] : d[d.length - 1];
-		}
-		// Multi-hit: array of hits, each hit is an array of 16 rolls
-		return d.reduce(function (sum, hit) {
-			return sum + (hit.length > 7 ? hit[7] : hit[hit.length - 1]);
-		}, 0);
-}
+	// Same eighth-roll logic as the move AI (handles numbers, one hit's rolls, and per-hit roll arrays),
+	// so multi-hit moves count every hit here too.
+	function totalDamage(result) { return TrainerAI.eighthRoll(result); }
 
 	function score(me, other) {
 		var f = foeCtx(me), results = f.results, ctx = f.ctx;
