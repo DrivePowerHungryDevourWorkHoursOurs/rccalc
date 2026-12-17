@@ -2083,7 +2083,7 @@ var TRAINER_SETS_SV = {
 },
 "Landorus-Therian#4": {
   "Lvl 100 kidd0 (VR Singles)": {
-    "slot": 1, "level": 100, "ability": "Intimidate", "item": "Rocky Helmet", "nature": "Jolly",
+    "slot": 0, "level": 100, "ability": "Intimidate", "item": "Rocky Helmet", "nature": "Jolly",
     "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
     "evs": {"hp":248,"at":0,"df":8,"sa":0,"sd":0,"sp":252},
     "moves": ["Stealth Rock", "U-turn", "Earthquake", "Taunt"]
