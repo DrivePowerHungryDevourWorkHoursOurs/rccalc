@@ -1,5 +1,6 @@
 // trainer-switch.js — which Pokemon the AI (p2) would send in. Load AFTER trainer-ai-ui.js.
 (function (root) {
+	var REVENGE_SUMS_ALL_MOVES = true;
 	// c: facts about one bench Pokemon; env: the situation. Returns {score, why[]}.
 	function scoreSwitch(c, env) {
 		var s = 0, why = [];
@@ -28,14 +29,20 @@
 		if (c.fallen) add(-1, "Supreme Overlord / Last Respects");
 		if (c.commander) add(env.mode === "mid" ? 1 : 3, "Commander pair");
 		if (env.mode !== "hard") {
-			var best = 0;
+			// Every move is scored, and the scores ADD UP (so a Pokemon with several moves that can KO beats one with a single
+			// KO move). This is what the game does in the Walking Wake / Avalugg tests. Set REVENGE_SUMS_ALL_MOVES to
+			// false to only take the single best move, as the doc's wording ("adds the highest score") suggests.
+			var total = 0, bestOne = 0, parts = [];
 			c.moves.forEach(function (m) {
 				var v = 0;
 				if (m.dmg >= env.foeHP) v = 2 + (m.priority > 0 ? 2 : 0) + (c.faster ? 1 : 0);
 				else if (m.dmg * 2 >= env.foeMaxHP) v = 1 + (c.faster ? 1 : 0);
-				best = Math.max(best, v);
+				if (v > 0) parts.push(m.name + " +" + v);
+				total += v;
+				bestOne = Math.max(bestOne, v);
 			});
-			add(best, "revenge kill");
+			add(REVENGE_SUMS_ALL_MOVES ? total : bestOne,
+				"revenge kill" + (REVENGE_SUMS_ALL_MOVES && parts.length > 1 ? " [" + parts.join(", ") + "]" : ""));
 		}
 		return {score: s, why: why};
 	}
