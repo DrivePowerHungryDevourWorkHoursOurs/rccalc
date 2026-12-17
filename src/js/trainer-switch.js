@@ -28,14 +28,16 @@
 		if (c.fallen) add(-1, "Supreme Overlord / Last Respects");
 		if (c.commander) add(env.mode === "mid" ? 1 : 3, "Commander pair");
 		if (env.mode !== "hard") {
-			var best = 0, bestMove = "";
+			var best = 0, bestMoves = [];
 			c.moves.forEach(function (m) {
 				var v = 0;
 				if (m.dmg >= env.foeHP) v = 2 + (m.priority > 0 ? 2 : 0) + (c.faster ? 1 : 0);
 				else if (m.dmg * 2 >= env.foeMaxHP) v = 1 + (c.faster ? 1 : 0);
-				if (v > best) { best = v; bestMove = m.name; } // highest score only; the first move wins a tie
+				// Highest score only (the score is not added up); every move tied at that score is listed
+				if (v > best) { best = v; bestMoves = [m.name]; }
+				else if (v === best && v > 0) bestMoves.push(m.name);
 			});
-			add(best, "revenge kill" + (bestMove ? " (" + bestMove + ")" : ""));
+			add(best, "revenge kill" + (bestMoves.length ? " (" + bestMoves.join(", ") + ")" : ""));
 		}
 		return {score: s, why: why};
 	}
