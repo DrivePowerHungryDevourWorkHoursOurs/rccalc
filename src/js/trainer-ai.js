@@ -225,14 +225,11 @@
     'Jake (Route 14)': { 'Garchomp': { rules: [ROCKS] }, 'Vaporeon': { rules: [HEAL_BELL] } },
     'Jake (Eclipse Base)': { 'Garchomp': { rules: [ROCKS] }, 'Vaporeon': { rules: [HEAL_BELL] } },
     'Tess (Frostveil)': { 'Druddigon': { rules: [ROCKS] } },
-    'Tess (Victory Road)': {
+    'Tess (VR Singles)': {
       'Archaludon': { late: [SR50] },
       'Gouging Fire': { late: [BULLDOZE25] }
     },
-    'Tess 3 (Victory Road)': {
-      'Archaludon': { late: [SR50] },
-      'Gouging Fire': { late: [BULLDOZE25] }
-    },
+
 
     // ---------- Team Eclipse ----------
     'Eclipse Admin Harry': {
