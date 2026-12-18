@@ -135,8 +135,8 @@
 	// The AI calculates the base form until then, so these start switched off.
 	var FORM_RE = /-(Mega(-[XYZ])?|Primal|Ultra|Gmax|Eternamax|Terastal|Stellar|Tera|Hero|Busted|Blade|Zen|Galar-Zen|School|Noice|Hangry|Gulping|Gorging|Pirouette|Ash|Complete|Sunshine|Sunny|Rainy|Snowy)$/;
 	function turnsIntoForm(name, setName) {
-		var item = setdex[name][setFor(name, setName)].item || "";
-		return FORM_RE.test(name) || (/ite( [XY])?$/.test(item) && item !== "Eviolite") || /^(Red|Blue) Orb$/.test(item);
+		// Only the form itself (e.g. "-Mega", "-Primal") starts off. The base form holding the Mega Stone / Orb stays on.
+		return FORM_RE.test(name);
 	}
 	function writeTeam(trigger) {
 		var st = teamState[editorTrainer], parts = [];
