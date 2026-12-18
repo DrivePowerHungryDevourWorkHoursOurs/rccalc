@@ -154,6 +154,7 @@
   var ACID_SPRAY33 = rule('Acid Spray', 1 / 3, 'Acid Spray 33% (no KO)', function () { return true; });
   var ALLY_SWITCH25 = rule('Ally Switch', 0.25, 'Ally Switch 25% (no KO)', function () { return true; });
   var BULLDOZE25 = rule('Bulldoze', 0.25, 'Bulldoze 25% (no KO)', function () { return true; });
+  var ROCK_TOMB25 = rule('Rock Tomb', 0.25, 'Rock Tomb 25% (no KO)', function () { return true; });
   var ENCORE50 = rule('Encore', 0.5, 'Encore 50% (no KO, last move status)',
     function (c) { return !!c.target.lastMoveStatus && !c.freeTurn; });
   var SURF = rule('Surf', 0.5, 'partner Volcanion (50%)',
@@ -189,7 +190,7 @@
       'Pikachu': { rules: [FAKE_OUT_FIRST] }
     },
     'Gym Leader Sebastian': {
-      'Carkol': { rules: [ROCKS] },
+      'Carkol': { rules: [SR50] },
       'Torracat': { rules: [FAKE_OUT_FIRST] }
     },
     'Gym Leader Quentin': {
@@ -250,16 +251,13 @@
     'Elmo (VR Singles)': { 'Kabutops': { rules: [SPIN], late: [STONE_AXE50] } },
     'Nacho (VR Singles)': { 'Landorus-Therian': { late: [SR50] } },
     'RuudDude (VR Singles)': { 'Ribombee': { late: [WEB50] } },
-    'ClairObscur (VR Singles)': { 'Banette': { late: [ENCORE50] } },
+    'ClairObscur (VR Singles)': { 'Banette': { late: [ENCORE50] }, 'Terapagos': { rules: [SPIN] }, 'Terapagos-Terastal': { rules: [SPIN] } },
     'Gimmick (VR Singles)': {
       'Araquanid': { late: [WEB67] },
-      'Cinderace': { rules: [COURT_CHANGE] }
+      'Cinderace': { rules: [COURT_CHANGE] },
+      'Gothitelle': { late: [TRICK_ROOM50] }
     },
-    'Gimmicksrule (VR Singles)': {
-      'Araquanid': { late: [WEB67] },
-      'Cinderace': { rules: [COURT_CHANGE] }
-    },
-    'Nico (VR Singles)': { 'Deoxys-Attack': { late: [SR50] } },
+    'Nico (VR Singles)': { 'Deoxys-Attack': { late: [SR50] }, 'Marshadoow': { late: [ROCK_TOMB25] } },
     'Agency (VR Singles)': { 'Dragapult': { late: screensRules } },
     'Might Dragon (VR Singles)': { 'Torkoal': { rules: [SPIN], late: [SR50] } },
     'Eco McC (VR Doubles)': {
@@ -270,7 +268,7 @@
       'Salamence': { late: [TAILWIND50] },
       'Rillaboom': { late: [FAKE_OUT] }
     },
-    'JoeNic (VR Singles)': {
+    'kidd0 (VR Singles)': {
       'Landorus-Therian': { late: [SR50] },
       'Glimmora': { rules: [MORTAL_SPIN] }
     },
