@@ -239,7 +239,7 @@
     },
 
     // ---------- Victory Road ----------
-    'articunofan153 (VR Singles)': {
+    'Articunofan (VR Singles)': {
       'Iron Treads': { late: [SR50] },
       'Samurott-Hisui': { late: [CEASELESS50] }
     },
@@ -248,7 +248,7 @@
     'Elmo (VR Singles)': { 'Kabutops': { rules: [SPIN], late: [STONE_AXE50] } },
     'Nacho (VR Singles)': { 'Landorus-Therian': { late: [SR50] } },
     'RuudDude (VR Singles)': { 'Ribombee': { late: [WEB50] } },
-    'ClairObscur (VR Singles)': { 'Banette': { late: [ENCORE50] }, 'Terapagos': { rules: [SPIN] }, 'Terapagos-Terastal': { rules: [SPIN] } },
+    'Clair Obscur (VR Singles)': { 'Banette': { late: [ENCORE50] }, 'Terapagos': { rules: [SPIN] }, 'Terapagos-Terastal': { rules: [SPIN] } },
     'Gimmick (VR Singles)': {
       'Araquanid': { late: [WEB67] },
       'Cinderace': { rules: [COURT_CHANGE] },
@@ -256,8 +256,8 @@
     },
     'Nico (VR Singles)': { 'Deoxys-Attack': { late: [SR50] }, 'Marshadoow': { late: [ROCK_TOMB25] } },
     'Agency (VR Singles)': { 'Dragapult': { late: screensRules } },
-    'Might Dragon (VR Singles)': { 'Torkoal': { rules: [SPIN], late: [SR50] } },
-    'Eco McC (VR Doubles)': {
+    'might dragon (VR Singles)': { 'Torkoal': { rules: [SPIN], late: [SR50] } },
+    'Eco (VR Doubles)': {
       'Salamence': { late: [TAILWIND50] },
       'Flutter Mane': { late: [ICY_WIND25] }
     },
@@ -269,11 +269,7 @@
       'Landorus-Therian': { late: [SR50] },
       'Glimmora': { rules: [MORTAL_SPIN] }
     },
-    'JoeNic (kidd0s) (VR Singles)': {
-      'Landorus-Therian': { late: [SR50] },
-      'Glimmora': { rules: [MORTAL_SPIN] }
-    },
-    'Miku Snow (VR Doubles)': {
+    'MikuSnow (VR Doubles)': {
       'Miraidon': { late: [DRAGON_CHEER25] },
       'Ogerpon-Wellspring': { late: [FOLLOW_ME33, ENCORE50] },
       'Landorus-Incarnate': { late: [SR50] }
@@ -304,30 +300,21 @@
       'Porygon2': { late: [TRICK_ROOM50] },
       'Wailord': { late: [SOAK33] }
     },
-    'Resonancy (VR Doubles)': {
+    'Res (VR Doubles)': {
       'Iron Jugulis': { late: [TAILWIND50, DRAGON_CHEER25] },
       'Slowking-Galar': { late: [ACID_SPRAY33] }
     },
 
     // ---------- Pokemon League ----------
-    'Elite 4 Ice (Singles)': { 'Avalugg-Hisui': { rules: [SPIN], late: [SR50] } },
-    'Elite 4: Ice (Singles)': { 'Avalugg-Hisui': { rules: [SPIN], late: [SR50] } },
-    'Elite 4 Steel (Doubles)': { 'Skarmory': { late: [TAILWIND50] } },
-    'Elite 4: Steel (Doubles)': { 'Skarmory': { late: [TAILWIND50] } },
-    'Elite 4 Fighting (Singles)': { 'Great Tusk': { late: [SR50] } },
-    'Elite 4: Fighting (Singles)': { 'Great Tusk': { late: [SR50] } },
-    'Elite 4 Fairy (Doubles)': {
-      'Togekiss': { late: [TAILWIND50, FOLLOW_ME33] },
-      'Milotic': { late: [ICY_WIND25] }
-    },
-    'Elite 4: Fairy (Doubles)': {
+    'Sleepy (Ice E4 Singles)': { 'Avalugg-Hisui': { rules: [SPIN], late: [SR50] } },
+    'Desire (Steel E4 Doubles)': { 'Skarmory': { late: [TAILWIND50] } },
+    'Glow (Fighting E4 Singles)': { 'Great Tusk': { late: [SR50] } },
+    'Infrared (Fairy E4 Doubles)': {
       'Togekiss': { late: [TAILWIND50, FOLLOW_ME33] },
       'Milotic': { late: [ICY_WIND25] }
     },
     'Champion Brad (Singles)': { 'Kabutops': { rules: [SPIN], late: [STONE_AXE50] } },
-    'Champion Brad (VR Singles)': { 'Kabutops': { rules: [SPIN], late: [STONE_AXE50] } },
-    'Lando (Singles)': { 'Deoxys-Speed': { late: screensRules } },
-    'Lando (VR Singles)': { 'Deoxys-Speed': { late: screensRules } }
+    'Champion Lando (Singles)': { 'Deoxys-Speed': { late: screensRules } },
   };
 
   // setId: the set selector's value, "Species (Lvl N Trainer name)"
