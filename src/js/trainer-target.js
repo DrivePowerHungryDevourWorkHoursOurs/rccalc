@@ -135,6 +135,9 @@
 	$(".aiLeft").on("click", function () { save("left"); });
 	$(".aiRight").on("click", function () { save("right"); });
 
+	// trainer-switch.js reads this: in doubles the AI calcs its Switch Scores against the first active foe from left to right
+	window.tpTarget = {leftFoe: function () { return saved.left || null; }};
+
 	var original = window.performCalculations;
 	window.performCalculations = function () { original.apply(this, arguments); render(); };
 })();

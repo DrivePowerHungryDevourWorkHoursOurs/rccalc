@@ -6,7 +6,7 @@
 // (e.g. the 33% setup roll) falls through to the later clauses.
 
 (function (root) {
-  var VERSION = 'r13 (manuals scoped to sheet trainers)';
+  var VERSION = 'r14 (Disguise = 0 damage, Sash/Sturdy OHKO = 2HKO)';
   var ROLL_INDEX = 7; // "the eighth roll": 8th of the 16 damage rolls (0-based index 7)
   var SWITCHING = 'Switching';
   var STATUS_MIN_SCORE = -Infinity; // spec gives no cutoff for the status clause
@@ -366,7 +366,21 @@
   }
 
   // ---------- damage layer ----------
-  function eighthRoll(result) {
+  // Defender rules the AI applies to every calc it makes (confirmed):
+  //  - Disguise: every calc against an intact Mimikyu (Disguise, not Busted) is seen as 0 damage.
+  //  - Focus Sash / Sturdy: a hit that would OHKO a full-HP holder is seen as a 2HKO (it leaves 1 HP).
+  function adjustForDefender(result, d) {
+    var def = result && result.defender;
+    if (!def || typeof def.curHP !== 'function') return d;
+    if (def.ability === 'Disguise' && (def.name === 'Mimikyu' || def.name === 'Mimikyu-Totem')) return 0; // busted forms take damage
+    var cur = def.curHP();
+    if (d >= cur && cur > 1 && cur === def.maxHP() && (def.item === 'Focus Sash' || def.ability === 'Sturdy')) {
+      return cur - 1;
+    }
+    return d;
+  }
+  function eighthRoll(result) { return adjustForDefender(result, rawEighthRoll(result)); }
+  function rawEighthRoll(result) {
     var d = result.damage;
     if (typeof d === 'number') return d;
     if (typeof d[0] !== 'number') {

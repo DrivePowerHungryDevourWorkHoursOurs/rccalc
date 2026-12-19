@@ -89,7 +89,7 @@
 			var d = GENERATION.moves.get(calc.toID(move.name));
 			return !!d && d.category === "Status";
 		}
-		var foeMoves = damageResults[0].map(function (r) { return r.move; });
+		var foeMoves = env.foeMoves || damageResults[0].map(function (r) { return r.move; });
 		var maxHit = Math.max.apply(null, foeMoves.map(function (m) { return run(foe, p, m, foeField).dmg; }));
 		var last = null, lm = foeMoves[+opt.foeLastMoveAiOpt - 1];
 		if (lm && lm.name !== "(No Move)") {
@@ -200,8 +200,14 @@
 		if (!id) return;
 		try {
 			var active = damageResults[1][0].attacker, foe = damageResults[0][0].attacker;
+			var foeMoves = null;
+			// In doubles the AI scores switches against the first active foe from left to right (the saved left foe)
+			if (damageResults[0][0].field.gameType !== "Singles" && root.tpTarget) {
+				var left = root.tpTarget.leftFoe();
+				if (left) { foe = left.mon; foeMoves = left.moves; }
+			}
 			syncEditor(id.set, active);
-			var env = {mode: opt.switchModeAiOpt, trapped: opt.trappedAiOpt, foeHP: foe.curHP(), foeMaxHP: foe.maxHP()};
+			var env = {mode: opt.switchModeAiOpt, trapped: opt.trappedAiOpt, foeHP: foe.curHP(), foeMaxHP: foe.maxHP(), foeMoves: foeMoves};
 			var list = $(".aiTeam").val().split(",").filter($.trim).map(function (e) {
 				return analyzeBench($.trim(e), id.set, active, foe, env, opt);
 			});
