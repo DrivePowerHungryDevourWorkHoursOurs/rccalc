@@ -2153,62 +2153,6 @@ var TRAINER_SETS_SV = {
     "moves": ["Dark Pulse", "Focus Blast", "Sludge Bomb", "Calm Mind"]
   }
 },
-"Zapdos-Galar": {
-  "Lvl 100 NVL (VR Doubles)": {
-    "slot": 0, "level": 100, "ability": "Defiant", "item": "Covert Cloak", "nature": "Jolly",
-    "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
-    "evs": {"hp":0,"at":252,"df":0,"sa":0,"sd":4,"sp":252},
-    "moves": ["Thunderous Kick", "Brave Bird", "Coaching", "Tailwind"]
-  }
-},
-"Iron Treads#2": {
-  "Lvl 100 NVL (VR Doubles)": {
-    "slot": 1, "level": 100, "ability": "Quark Drive", "item": "Assault Vest", "nature": "Jolly",
-    "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
-    "evs": {"hp":0,"at":252,"df":0,"sa":0,"sd":4,"sp":252},
-    "moves": ["Earthquake", "High Horsepower", "Hard Press", "Rock Slide"]
-  }
-},
-"Milotic": {
-  "Lvl 100 NVL (VR Doubles)": {
-    "slot": 2, "level": 100, "ability": "Competitive", "item": "Sawsbuck Coffee", "nature": "Bold",
-    "ivs": {"hp":31,"at":0,"df":31,"sa":31,"sd":31,"sp":31},
-    "evs": {"hp":252,"at":0,"df":252,"sa":0,"sd":4,"sp":0},
-    "moves": ["Muddy Water", "Moonblast", "Recover", "Dragon Cheer"]
-  }
-},
-"Iron Leaves": {
-  "Lvl 100 NVL (VR Doubles)": {
-    "slot": 3, "level": 100, "ability": "Quark Drive", "item": "Booster Energy", "nature": "Jolly",
-    "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
-    "evs": {"hp":96,"at":160,"df":0,"sa":0,"sd":0,"sp":252},
-    "moves": ["Leaf Blade", "Psyblade", "Ally Switch", "Coaching"]
-  }
-},
-"Charizard#4": {
-  "Lvl 100 NVL (VR Doubles)": {
-    "slot": 4, "level": 100, "ability": "Blaze", "item": "Charizardite X", "nature": "Adamant",
-    "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
-    "evs": {"hp":104,"at":252,"df":0,"sa":0,"sd":0,"sp":152},
-    "moves": ["Flare Blitz", "Dragon Claw", "Rock Slide", "Tailwind"]
-  }
-},
-"Charizard-Mega-X#2": {
-  "Lvl 100 NVL (VR Doubles)": {
-    "slot": 5, "level": 100, "ability": "Tough Claws", "item": "Charizardite X", "nature": "Adamant",
-    "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
-    "evs": {"hp":104,"at":252,"df":0,"sa":0,"sd":0,"sp":152},
-    "moves": ["Flare Blitz", "Dragon Claw", "Rock Slide", "Tailwind"]
-  }
-},
-"Calyrex-Shadow#2": {
-  "Lvl 100 NVL (VR Doubles)": {
-    "slot": 6, "level": 100, "ability": "As One (Spectrier)", "item": "Ghost Gem", "nature": "Timid",
-    "ivs": {"hp":31,"at":0,"df":31,"sa":31,"sd":31,"sp":31},
-    "evs": {"hp":4,"at":0,"df":0,"sa":252,"sd":0,"sp":252},
-    "moves": ["Astral Barrage", "Psychic", "Future Sight", "Ally Switch"]
-  }
-},
 "Reshiram": {
   "Lvl 100 Res (VR Doubles)": {
     "slot": 0, "level": 100, "ability": "Turboblaze", "item": "Choice Scarf", "nature": "Timid",
