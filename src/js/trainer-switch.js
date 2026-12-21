@@ -7,9 +7,9 @@
 		if (c.active || c.hp <= 0 || (env.trapped && env.mode !== "faint")) return {score: -10, why: ["can't switch in"]};
 		if (env.mode === "mid" && c.mega) return {score: -10, why: ["Mega Stone mid-turn"]};
 		if (c.last) {
-			// Last move deals damage (or the Pokemon is immune to it) but doesn't threaten a 2HKO: +0.4 - (damage / current HP), clamped at 0,
+			// Last move deals damage but doesn't threaten a 2HKO (immunities don't count): +0.4 - (damage / current HP), clamped at 0,
 			// rounded down to the nearest 10th (0.19 -> 0.1). Lower damage = higher score.
-			if ((c.last.dmg > 0 || c.last.immune) && c.last.dmg * 2 < c.hp) {
+			if (c.last.dmg > 0 && c.last.dmg * 2 < c.hp) {
 				var raw = Math.max(0, 0.4 - c.last.dmg / c.hp);
 				add(Math.floor(raw * 10 + 1e-9) / 10, "last move isn't a 2HKO");
 			}
