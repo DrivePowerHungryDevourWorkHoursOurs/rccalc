@@ -68,11 +68,28 @@
 		var t = trainerOf(setName);
 		return Object.keys(setdex[n]).filter(function (k) { return TRAINER_RE.test(k) && trainerOf(k) === t; })[0] || null;
 	}
+	// createPokemon(string) can build from the library's vanilla species data, so rebuild with the site's pokedex
+	// (the base stats and types the panels show).
+	function withSiteStats(p, name) {
+		var dex = typeof pokedex !== "undefined" && pokedex[name];
+		if (!dex || !dex.bs) return p;
+		var b = dex.bs;
+		var out = new calc.Pokemon(GENERATION, name, {
+			level: p.level, ability: p.ability, abilityOn: p.abilityOn, item: p.item, nature: p.nature,
+			ivs: p.ivs, evs: p.evs, moves: p.moves,
+			overrides: {baseStats: {hp: b.hp, atk: b.at, def: b.df, spa: b.sa, spd: b.sd, spe: b.sp}, types: dex.types}
+		});
+		// Overrides merge arrays by index, so replace types outright (a modded mono-type would keep the old second type)
+		out.species.types = dex.types.slice();
+		out.types = dex.types.slice();
+		return out;
+	}
 	function analyzeBench(entry, setName, active, foe, env, opt) {
 		var parts = entry.split(":"), name = parts[0].trim();
 		var own = setFor(name, setName);
 		if (!own) return {name: name, score: -10, why: ["no set found"]};
 		var p = createPokemon(name + " (" + own + ")");
+		p = withSiteStats(p, name);
 		var isActive = name === active.name;
 		if (isActive) p.originalCurHP = active.curHP();
 		else if (parts[1] !== undefined && !isNaN(parseFloat(parts[1]))) {
