@@ -7,9 +7,9 @@
 		if (c.active || c.hp <= 0 || (env.trapped && env.mode !== "faint")) return {score: -10, why: ["can't switch in"]};
 		if (env.mode === "mid" && c.mega) return {score: -10, why: ["Mega Stone mid-turn"]};
 		if (c.last) {
-			// Last move deals damage (or the Pokemon is immune to it) but doesn't threaten a 2HKO: +0.4 - (damage / current HP), clamped at 0,
+			// Last move deals damage but doesn't threaten a 2HKO (immunities don't count): +0.4 - (damage / current HP), clamped at 0,
 			// rounded down to the nearest 10th (0.19 -> 0.1). Lower damage = higher score.
-			if ((c.last.dmg > 0 || c.last.immune) && c.last.dmg * 2 < c.hp) {
+			if (c.last.dmg > 0 && c.last.dmg * 2 < c.hp) {
 				var raw = Math.max(0, 0.4 - c.last.dmg / c.hp);
 				add(Math.floor(raw * 10 + 1e-9) / 10, "last move isn't a 2HKO");
 			}
@@ -68,11 +68,28 @@
 		var t = trainerOf(setName);
 		return Object.keys(setdex[n]).filter(function (k) { return TRAINER_RE.test(k) && trainerOf(k) === t; })[0] || null;
 	}
+	// createPokemon(string) can build from the library's vanilla species data, so rebuild with the site's pokedex
+	// (the base stats and types the panels show).
+	function withSiteStats(p, name) {
+		var dex = typeof pokedex !== "undefined" && pokedex[name];
+		if (!dex || !dex.bs) return p;
+		var b = dex.bs;
+		var out = new calc.Pokemon(GENERATION, name, {
+			level: p.level, ability: p.ability, abilityOn: p.abilityOn, item: p.item, nature: p.nature,
+			ivs: p.ivs, evs: p.evs, moves: p.moves,
+			overrides: {baseStats: {hp: b.hp, atk: b.at, def: b.df, spa: b.sa, spd: b.sd, spe: b.sp}, types: dex.types}
+		});
+		// Overrides merge arrays by index, so replace types outright (a modded mono-type would keep the old second type)
+		out.species.types = dex.types.slice();
+		out.types = dex.types.slice();
+		return out;
+	}
 	function analyzeBench(entry, setName, active, foe, env, opt) {
 		var parts = entry.split(":"), name = parts[0].trim();
 		var own = setFor(name, setName);
 		if (!own) return {name: name, score: -10, why: ["no set found"]};
 		var p = createPokemon(name + " (" + own + ")");
+		p = withSiteStats(p, name);
 		var isActive = name === active.name;
 		if (isActive) p.originalCurHP = active.curHP();
 		else if (parts[1] !== undefined && !isNaN(parseFloat(parts[1]))) {
