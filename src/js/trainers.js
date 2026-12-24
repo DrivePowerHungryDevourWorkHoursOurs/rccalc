@@ -2611,7 +2611,7 @@ var TRAINER_SETS_SV = {
 },
 "Xerneas": {
   "Lvl 100 Champion Lando (Singles)": {
-    "slot": 6, "level": 100, "ability": "Fairy Aura", "item": "Power Herb", "nature": "Modest",
+    "slot": 7, "level": 100, "ability": "Fairy Aura", "item": "Power Herb", "nature": "Modest",
     "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
     "evs": {"hp":0,"at":0,"df":88,"sa":252,"sd":0,"sp":168},
     "moves": ["Moonblast", "Focus Blast", "Thunder", "Geomancy"]
