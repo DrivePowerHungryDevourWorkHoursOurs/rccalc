@@ -1019,6 +1019,11 @@
     if (slots) {
       ctx.foeFlowerVeil = slots.foes.some(function (f) { return f.mon.ability === 'Flower Veil'; });
       if (slots.ally) {
+        // sheet manuals that depend on the partner
+        if (/^Volcanion/.test(slots.ally.name)) ctx.partnerVolcanion = true;
+        if (slots.allyMoves.filter(isRealMove).some(function (m) {
+          return categoryOf(m) !== 'Status' && (m.type === 'Electric' || m.type === 'Grass' || m.name === 'Freeze-Dry');
+        })) ctx.partnerSoak = true;
         var foes = slots.foes.length ? slots.foes :
           [{mon: p1, moves: playerRes.map(function (r) { return r.move; })}];
         ctx.allyHurt = aiRes.map(function (r) { return r.move; }).filter(isRealMove)

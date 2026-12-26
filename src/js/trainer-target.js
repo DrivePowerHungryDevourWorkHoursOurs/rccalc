@@ -68,7 +68,7 @@
 		var max = mon.maxHP(), hp = Math.round(max * pct / 100);
 		mon.originalCurHP = Math.max(pct > 0 ? 1 : 0, Math.min(max, hp));
 	}
-	function slotEl(side) { return $({left: ".aiLeftMon", right: ".aiRightMon", ally: ".aiAllyMon"}[side]); }
+	function slotEl(side) { return $({left: ".aiLeftMon", right: ".aiRightMon", allyLeft: ".aiAllyLeftMon", allyRight: ".aiAllyRightMon"}[side]); }
 	// The slots change the move AI (ally KO, Flower Veil), so run the whole calc again
 	function recalc() { $("#enableAiOpt").trigger("change"); }
 
@@ -134,18 +134,26 @@
 		$(".aiTargetOut").text("Saved " + side + " foe. Save both to compare.");
 		recalc();
 	}
-	// The AI's partner: load it in the Pokemon 2 box, press the button, then load the AI Pokemon again
-	$(".aiAlly").on("click", function () {
+	// The AI's two slots: load each AI Pokemon in the Pokemon 2 box and press its button
+	function saveAlly(side) {
 		if (!damageResults) return;
-		saved.ally = {mon: damageResults[1][0].attacker.clone(), key: $("#p2 input.set-selector").val()};
-		drawSlot("ally");
+		saved[side] = {
+			mon: damageResults[1][0].attacker.clone(),
+			moves: damageResults[1].map(function (r) { return r.move; }),
+			key: $("#p2 input.set-selector").val()
+		};
+		drawSlot(side);
 		recalc();
-	});
-	// trainer-ai.js reads this. The partner is ignored while it is the set loaded in the Pokemon 2 box.
+	}
+	$(".aiAllyLeft").on("click", function () { saveAlly("allyLeft"); });
+	$(".aiAllyRight").on("click", function () { saveAlly("allyRight"); });
+	// trainer-ai.js reads this. The partner is the AI slot that is not the set loaded in the Pokemon 2 box.
 	window.tpSlots = function () {
-		var a = saved.ally;
+		var key = $("#p2 input.set-selector").val();
+		var others = [saved.allyLeft, saved.allyRight].filter(function (a) { return a && a.key !== key; });
+		var a = others.length === 1 && others[0].mon.curHP() > 0 ? others[0] : null;
 		return {
-			ally: a && a.key !== $("#p2 input.set-selector").val() ? a.mon : null,
+			ally: a && a.mon, allyMoves: a ? a.moves : [],
 			foes: [saved.left, saved.right].filter(Boolean)
 		};
 	};
