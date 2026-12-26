@@ -148,6 +148,9 @@
         #aiOptions .ai-chip input:not([type=checkbox]), #aiOptions .ai-slot-mon input { width: 2.5em; font-size: 13px; padding: 1px 2px; border-radius: 4px; }
         #aiOptions .ai-hint { opacity: .65; font-size: 11px; }
         #aiSwitchOut div { margin-left: .8em; }
+        /* doubles targeting: right side, slots on top, result underneath */
+        #aiOptions #aiTargetBox { flex-direction: column; align-items: flex-start; width: max-content; max-width: 100%; margin-left: auto; }
+        #aiOptions .ai-slots { display: flex; flex-wrap: wrap; gap: 4px 14px; }
         #aiOptions .ai-slot { display: inline-flex; align-items: center; gap: 4px; }
         #aiOptions .ai-slot-mon { display: inline-flex; align-items: center; gap: 3px; }
         #aiOptions .ai-slot-mon:empty { display: none; }
@@ -167,6 +170,7 @@
                         <label><input class="calc-trigger" type="checkbox" id="choiceLockedAiOpt" /> Choice locked</label>
                         <label><input class="calc-trigger" type="checkbox" id="protectLastAiOpt" /> Protected last turn</label>
                         <label><input class="calc-trigger" type="checkbox" id="zMoveAiOpt" /> Can Z-Move</label>
+                        <label><input class="calc-trigger" type="checkbox" id="aiSubAiOpt" /> AI has a Substitute</label>
                         <label>Sucker Punch fails <select class="calc-trigger" id="suckerFailsAiOpt"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
                         <label>Wide Guarded <select class="calc-trigger" id="wideGuardAiOpt"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
                     </div>
@@ -202,10 +206,11 @@
                         <div id="aiSwitchOut"></div>
                     </details>
 
-                    <div id="aiTargetBox" class="ai-row" style="display: none;"><b>Targeting</b>
-                        <span class="ai-hint">Doubles: save Pok&eacute;mon 1 to the</span>
-                        <span class="ai-slot"><button type="button" class="aiLeft">Left</button><span class="ai-slot-mon aiLeftMon"></span></span>
-                        <span class="ai-slot"><button type="button" class="aiRight">Right</button><span class="ai-slot-mon aiRightMon"></span></span>
+                    <div id="aiTargetBox" class="ai-row" style="display: none;">
+                        <div class="ai-slots">
+                            <span class="ai-slot"><button type="button" class="aiLeft">Left</button><span class="ai-slot-mon aiLeftMon"></span></span>
+                            <span class="ai-slot"><button type="button" class="aiRight">Right</button><span class="ai-slot-mon aiRightMon"></span></span>
+                        </div>
                         <span class="aiTargetOut"></span>
                     </div>
                 </span>

@@ -1,7 +1,7 @@
 // trainer-target.js — which of two foes the AI (p2) aims at in doubles. Load AFTER trainer-switch.js.
 (function () {
 	var saved = {};
-	var REDIRECT = {"Sap Sipper": "Grass", "Lightning Rod": "Electric", "Storm Drain": "Water"};
+	var REDIRECT = {"Sap Sipper": "Grass", "Lightning Rod": "Electric", "Storm Drain": "Water", "North Pole": "Ice"};
 
 	function foeCtx(me, extra) {
 		var ai = damageResults[1][0].attacker, field = damageResults[1][0].field;

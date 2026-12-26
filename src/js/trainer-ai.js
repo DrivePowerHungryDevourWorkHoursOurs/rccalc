@@ -6,7 +6,7 @@
 // (e.g. the 33% setup roll) falls through to the later clauses.
 
 (function (root) {
-  var VERSION = 'r14 (Disguise = 0 damage, Sash/Sturdy OHKO = 2HKO)';
+  var VERSION = 'r15 (status berries, North Pole, Substitute setup, no-teammate support moves, Iron Ball grounds)';
   var ROLL_INDEX = 7; // "the eighth roll": 8th of the 16 damage rolls (0-based index 7)
   var SWITCHING = 'Switching';
   var STATUS_MIN_SCORE = -Infinity; // spec gives no cutoff for the status clause
@@ -99,6 +99,7 @@
   function isSun(ctx) { var w = ctx.field && ctx.field.weather; return w === 'Sun' || w === 'Harsh Sunshine'; }
   function isRain(ctx) { var w = ctx.field && ctx.field.weather; return w === 'Rain' || w === 'Heavy Rain'; }
   function isGrounded(mon) {
+    if (mon.item === 'Iron Ball') return true;
     return (mon.types || []).indexOf('Flying') < 0 && mon.ability !== 'Levitate' && mon.item !== 'Air Balloon';
   }
 
@@ -373,6 +374,10 @@
     var def = result && result.defender;
     if (!def || typeof def.curHP !== 'function') return d;
     if (def.ability === 'Disguise' && (def.name === 'Mimikyu' || def.name === 'Mimikyu-Totem')) return 0; // busted forms take damage
+    // North Pole (RC): absorbs Ice moves
+    var atk = result.attacker;
+    if (def.ability === 'North Pole' && result.move && result.move.type === 'Ice' &&
+      !(atk && has(IGNORE_ABILITY, atk.ability))) return 0;
     var cur = def.curHP();
     if (d >= cur && cur > 1 && cur === def.maxHP() && (def.item === 'Focus Sash' || def.ability === 'Sturdy')) {
       return cur - 1;
@@ -465,6 +470,8 @@
     var hasType = function (t) { return types.indexOf(t) >= 0; };
     var grounded = isGrounded(tg), terrain = ctx.field && ctx.field.terrain;
     if (tg.status) return true; // already statused
+    var cures = {sleep: 'Chesto Berry', burn: 'Rawst Berry', poison: 'Pecha Berry', para: 'Cheri Berry'};
+    if ((tg.item === 'Lum Berry' || tg.item === cures[kind]) && !/^(Unnerve|As One)/.test(ctx.ai.ability || '')) return true;
     if (tAb === 'Natural Cure' || tAb === 'Comatose' || tAb === 'Purifying Salt') return true;
     if (tAb === 'Hydration' && isRain(ctx)) return true;
     if (tAb === 'Leaf Guard' && isSun(ctx)) return true;
@@ -584,6 +591,8 @@
     if ((m === 'Taunt' || m === 'Attract' || m === 'Captivate') && tAb === 'Oblivious') return true;
     if (m === 'Poltergeist' && !tg.item) return true;
     if (has(DOUBLES_ONLY, m) && !ctx.doubles) return true;
+    // no teammate left to support
+    if ((m === 'Follow Me' || m === 'Rage Powder' || m === 'Helping Hand') && ctx.lastMon) return true;
     if ((m === 'Sucker Punch' || m === 'Thunderclap') && ctx.aiFaster) return true; // target slower than the user
     return false;
   }
@@ -739,6 +748,7 @@
     if (ctx.firstTurn) why = "AI's first turn";
     else if (freeTurn(ctx) && boosts < 2) why = 'free turn';
     else if (screens && boosts < 2) why = 'protected by screens';
+    else if (ctx.aiSub && boosts < 2) why = 'behind a Substitute';
     if (!why) return null;
     var sm = setupMoves(moves, ctx.canZ);
     if (!sm.length) return null;
@@ -961,7 +971,7 @@
       lastMon: !!opt.lastMonAiOpt,
       foeSub: !!opt.foeSubAiOpt, choiceLocked: !!opt.choiceLockedAiOpt, protectedLast: !!opt.protectLastAiOpt,
       foeFirstTurn: !!opt.foeFirstTurnAiOpt, foeEncored: !!opt.foeEncoredAiOpt, safeguard: !!opt.safeguardAiOpt,
-      canZ: !!opt.zMoveAiOpt, suckerFails: +opt.suckerFailsAiOpt || 0, wideGuards: +opt.wideGuardAiOpt || 0,
+      aiSub: !!opt.aiSubAiOpt, canZ: !!opt.zMoveAiOpt, suckerFails: +opt.suckerFailsAiOpt || 0, wideGuards: +opt.wideGuardAiOpt || 0,
       doubles: field.gameType !== 'Singles',
       field: {weather: field.weather, terrain: field.terrain},
       aiSide: field.attackerSide,

@@ -100,10 +100,10 @@
 		// A freshly built bench Pokemon only has its raw stats (nature/EVs/IVs/level). The calc works out its real
 		// speed (Choice Scarf, Iron Ball, Tailwind, paralysis, weather/terrain abilities...) on the copies it returns,
 		// so take it from there. The foe (taken from damageResults) already has its final speed.
-		var benchSpe = null;
+		var benchSpe = null, foeSpe = null;
 		function run(a, d, move, field) {
 			var r = calc.calculate(GENERATION, a, d, move, field);
-			if (d === p) benchSpe = r.defender.stats.spe;
+			if (d === p) { benchSpe = r.defender.stats.spe; foeSpe = r.attacker.stats.spe; }
 			return {dmg: TrainerAI.eighthRoll(r), move: r.move};
 		}
 		function isStatus(move) {
@@ -113,6 +113,7 @@
 		var foeMoves = env.foeMoves || damageResults[0].map(function (r) { return r.move; });
 		var maxHit = Math.max.apply(null, foeMoves.map(function (m) { return run(foe, p, m, foeField).dmg; }));
 		if (benchSpe === null) benchSpe = p.stats.spe;
+		if (foeSpe === null) foeSpe = foe.stats.spe;
 		var last = null, lm = foeMoves[+opt.foeLastMoveAiOpt - 1];
 		if (lm && lm.name !== "(No Move)") {
 			var d = run(foe, p, lm, foeField).dmg, status = isStatus(lm);
@@ -127,7 +128,7 @@
 		}
 		var has = function (t) { return p.types.indexOf(t) >= 0; };
 		var boots = p.item === "Heavy-Duty Boots", guard = p.ability === "Magic Guard";
-		var grounded = !has("Flying") && p.ability !== "Levitate" && p.item !== "Air Balloon";
+		var grounded = p.item === "Iron Ball" || (!has("Flying") && p.ability !== "Levitate" && p.item !== "Air Balloon");
 		var chart = GENERATION.types.get("rock").effectiveness;
 		var rock = p.types.reduce(function (x, t) { return x * (chart[t] === undefined ? 1 : chart[t]); }, 1);
 		var moves = p.moves.map(function (m) {
@@ -141,10 +142,10 @@
 			rock: side.isSR && !boots && !guard ? rock : 0,
 			spikes: grounded && !boots && !guard ? side.spikes : 0,
 			tspikes: grounded && !boots && !has("Poison") && !has("Steel") ? +opt.aiTSpikesAiOpt : 0,
-			web: opt.aiWebAiOpt && grounded && !boots ? benchSpe / foe.stats.spe : 0,
+			web: opt.aiWebAiOpt && grounded && !boots ? benchSpe / foeSpe : 0,
 			fallen: p.ability === "Supreme Overlord" || moves.some(function (m) { return m.name === "Last Respects"; }),
 			commander: opt.commanderAiOpt && aiField.gameType !== "Singles" && (name === "Dondozo" || p.ability === "Commander"),
-			faster: opt.trickRoomAiOpt ? benchSpe < foe.stats.spe : benchSpe > foe.stats.spe
+			faster: opt.trickRoomAiOpt ? benchSpe < foeSpe : benchSpe > foeSpe
 		};
 		var out = scoreSwitch(c, env);
 		out.name = name;
