@@ -5,7 +5,7 @@
 		var s = 0, why = [];
 		function add(n, text) { if (n) { s += n; why.push((n > 0 ? "+" : "") + +n.toFixed(2) + " " + text); } }
 		if (c.active || c.hp <= 0 || (env.trapped && env.mode !== "faint")) return {score: -10, why: ["can't switch in"]};
-		if (env.mode === "mid" && c.mega) return {score: -10, why: ["Mega Stone mid-turn"]};
+		if (env.mode !== "faint" && c.mega) return {score: -10, why: ["Mega Stone mid-turn"]};
 		if (c.last) {
 			// Last move deals damage but doesn't threaten a 2HKO (immunities don't count): +0.4 - (damage / current HP), clamped at 0,
 			// rounded down to the nearest 10th (0.19 -> 0.1). Lower damage = higher score.
