@@ -84,6 +84,14 @@
 		out.types = dex.types.slice();
 		return out;
 	}
+	// Holding a Mega Stone: it is (or this trainer has a set for) its Mega form, or the item is a "...ite" stone.
+	// Rayquaza Mega Evolves without a stone.
+	function holdsMegaStone(name, setName, item) {
+		if (name.indexOf("Rayquaza") === 0) return false;
+		if (/-Mega(-[XYZ])?$/.test(name)) return true;
+		var hasMegaForm = ["-Mega", "-Mega-X", "-Mega-Y", "-Mega-Z"].some(function (x) { return !!setFor(name + x, setName); });
+		return hasMegaForm || (/ite( [XYZ])?$/.test(item || "") && item !== "Eviolite");
+	}
 	function analyzeBench(entry, setName, active, foe, env, opt) {
 		var parts = entry.split(":"), name = parts[0].trim();
 		var own = setFor(name, setName);
@@ -138,7 +146,7 @@
 		});
 		var c = {
 			active: isActive, hp: p.curHP(), maxHP: p.maxHP(), last: last, maxHit: maxHit, moves: moves,
-			mega: /ite( [XYZ])?$/.test(p.item || "") && p.item !== "Eviolite",
+			mega: holdsMegaStone(name, setName, p.item),
 			rock: side.isSR && !boots && !guard ? rock : 0,
 			spikes: grounded && !boots && !guard ? side.spikes : 0,
 			tspikes: grounded && !boots && !has("Poison") && !has("Steel") ? +opt.aiTSpikesAiOpt : 0,
