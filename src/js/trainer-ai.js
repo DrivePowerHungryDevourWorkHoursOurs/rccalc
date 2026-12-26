@@ -501,6 +501,9 @@
     var kind = statusKind(m);
     var weather = ctx.field && ctx.field.weather, terrain = ctx.field && ctx.field.terrain;
 
+    // spread move that would KO the partner or leave it in KO range
+    if (ctx.allyHurt && ctx.allyHurt.indexOf(m) >= 0) return true;
+
     // flag abilities
     if (foe && tAb === 'Magic Bounce') return true;
     if (foe && !has(HAZARD_MAX, m) && tAb === 'Good As Gold') return true;
@@ -527,7 +530,7 @@
     if (m === 'Encore' && (ctx.foeFirstTurn || ctx.foeEncored)) return true;
     if (info.type === 'Fire' && tg.moves.indexOf('Powder') >= 0) return true;
     if (has(CHARGE, m) && tg.moves.some(function (x) { return has(PROTECT, x); })) return true;
-    if (kind && (ctx.safeguard || tAb === 'Flower Veil' && types.indexOf('Grass') >= 0)) return true;
+    if (kind && (ctx.safeguard || (tAb === 'Flower Veil' || ctx.foeFlowerVeil) && types.indexOf('Grass') >= 0)) return true;
 
     // status moves
     if (kind && statusBlocked(ctx, m, kind, tAb)) return true;
@@ -953,6 +956,32 @@
     return d;
   }
 
+  // Spread moves that also hit the AI's partner (Earthquake, Surf...)
+  var HITS_ALLY = set(['Earthquake', 'Magnitude', 'Bulldoze', 'Surf', 'Discharge', 'Lava Plume', 'Sludge Wave',
+    'Explosion', 'Self-Destruct', 'Misty Explosion', 'Boomburst', 'Brutal Swing', 'Petal Blizzard', 'Parabolic Charge',
+    'Searing Shot', 'Sparkling Aria']);
+  // Ally KO redundancy: true if the move KOs the partner, or brings it into KO range of either foe
+  function hurtsAlly(user, ally, foes, move, field) {
+    var data = GENERATION.moves.get(calc.toID(move.name)) || {};
+    if (categoryOf(move) === 'Status' || !(data.target === 'allAdjacent' || has(HITS_ALLY, move.name))) return false;
+    if (ally.ability === 'Telepathy' && !has(IGNORE_ABILITY, user.ability)) return false;
+    var onAlly = field.clone();
+    onAlly.defenderSide = field.attackerSide.clone();
+    var d = aiDamage(user, ally, move, onAlly, false), hp = ally.curHP();
+    if (d <= 0) return false;
+    if (d >= hp) return true;
+    var back = field.clone();
+    back.attackerSide = field.defenderSide.clone();
+    back.defenderSide = field.attackerSide.clone();
+    var worst = 0;
+    foes.forEach(function (f) {
+      f.moves.filter(isRealMove).forEach(function (m) {
+        worst = Math.max(worst, eighthRoll(calc.calculate(GENERATION, f.mon, ally, m, back)));
+      });
+    });
+    return worst < hp && worst >= hp - d;
+  }
+
   function buildCtx(damageResults, opt) {
     var playerRes = damageResults[0], aiRes = damageResults[1];
     var p1 = playerRes[0].attacker, p2 = aiRes[0].attacker;
@@ -985,6 +1014,18 @@
         tspikes: +opt.tSpikesAiOpt || 0, web: !!opt.stickyWebAiOpt
       }
     };
+    // Doubles slots saved on the page (trainer-target.js)
+    var slots = ctx.doubles && typeof root.tpSlots === 'function' ? root.tpSlots() : null;
+    if (slots) {
+      ctx.foeFlowerVeil = slots.foes.some(function (f) { return f.mon.ability === 'Flower Veil'; });
+      if (slots.ally) {
+        var foes = slots.foes.length ? slots.foes :
+          [{mon: p1, moves: playerRes.map(function (r) { return r.move; })}];
+        ctx.allyHurt = aiRes.map(function (r) { return r.move; }).filter(isRealMove)
+          .filter(function (m) { return hurtsAlly(p2, slots.ally, foes, m, field); })
+          .map(function (m) { return m.name; });
+      }
+    }
     function find(results, name) {
       for (var i = 0; i < results.length; i++) if (results[i].move.name === name) return results[i];
       throw new Error('TrainerAI: no calc result for ' + name);

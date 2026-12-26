@@ -68,7 +68,9 @@
 		var max = mon.maxHP(), hp = Math.round(max * pct / 100);
 		mon.originalCurHP = Math.max(pct > 0 ? 1 : 0, Math.min(max, hp));
 	}
-	function slotEl(side) { return $(side === "left" ? ".aiLeftMon" : ".aiRightMon"); }
+	function slotEl(side) { return $({left: ".aiLeftMon", right: ".aiRightMon", ally: ".aiAllyMon"}[side]); }
+	// The slots change the move AI (ally KO, Flower Veil), so run the whole calc again
+	function recalc() { $("#enableAiOpt").trigger("change"); }
 
 	// Icon, name and an editable HP % for the Pokemon saved in a slot
 	function drawSlot(side) {
@@ -76,12 +78,12 @@
 		if (!s) return;
 		var $img = $('<img class="aiSlotIcon" alt="" draggable="false">').attr("title", s.mon.name);
 		if (window.tpParty) window.tpParty.icon($img, s.mon.name);
-		var $hp = $('<input class="aiSlotHp" inputmode="decimal" maxlength="3" title="HP % of this foe">').val(hpPct(s.mon));
+		var $hp = $('<input class="aiSlotHp" inputmode="decimal" maxlength="3" title="HP % of this Pokemon">').val(hpPct(s.mon));
 		$hp.on("input change", function () {
 			var v = parseFloat($(this).val());
 			if (isNaN(v)) return;
 			setHpPct(s.mon, Math.max(0, Math.min(100, v)));
-			render();
+			recalc();
 		});
 		$el.append($img, $('<span class="aiSlotName"></span>').text(s.mon.name), $hp, "%");
 	}
@@ -105,7 +107,7 @@
 		var $out = $(".aiTargetOut").empty();
 		// targeting only exists in doubles
 		var doubles = !!damageResults && damageResults[0][0].field.gameType !== "Singles";
-		$("#aiTargetBox").toggle(doubles && $("#enableAiOpt").prop("checked"));
+		$("#aiTargetBox, #aiAllyBox").toggle(doubles && $("#enableAiOpt").prop("checked"));
 		if (damageResults) followFoeHP();
 		if (!doubles) return;
 		if (!$("#enableAiOpt").prop("checked") || !damageResults || !saved.left || !saved.right) return;
@@ -130,8 +132,24 @@
 		lastP1 = {key: saved[side].key, hp: damageResults[0][0].attacker.originalCurHP};
 		drawSlot(side);
 		$(".aiTargetOut").text("Saved " + side + " foe. Save both to compare.");
-		render();
+		recalc();
 	}
+	// The AI's partner: load it in the Pokemon 2 box, press the button, then load the AI Pokemon again
+	$(".aiAlly").on("click", function () {
+		if (!damageResults) return;
+		saved.ally = {mon: damageResults[1][0].attacker.clone(), key: $("#p2 input.set-selector").val()};
+		drawSlot("ally");
+		recalc();
+	});
+	// trainer-ai.js reads this. The partner is ignored while it is the set loaded in the Pokemon 2 box.
+	window.tpSlots = function () {
+		var a = saved.ally;
+		return {
+			ally: a && a.key !== $("#p2 input.set-selector").val() ? a.mon : null,
+			foes: [saved.left, saved.right].filter(Boolean)
+		};
+	};
+
 	$(".aiLeft").on("click", function () { save("left"); });
 	$(".aiRight").on("click", function () { save("right"); });
 
