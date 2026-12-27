@@ -2153,62 +2153,6 @@ var TRAINER_SETS_SV = {
     "moves": ["Dark Pulse", "Focus Blast", "Sludge Bomb", "Calm Mind"]
   }
 },
-"Reshiram": {
-  "Lvl 100 Res (VR Doubles)": {
-    "slot": 0, "level": 100, "ability": "Turboblaze", "item": "Choice Scarf", "nature": "Timid",
-    "ivs": {"hp":31,"at":0,"df":31,"sa":31,"sd":31,"sp":31},
-    "evs": {"hp":0,"at":0,"df":0,"sa":252,"sd":4,"sp":252},
-    "moves": ["Fusion Flare", "Draco Meteor", "Dragon Pulse", "Earth Power"]
-  }
-},
-"Kyurem-Black#2": {
-  "Lvl 100 Res (VR Doubles)": {
-    "slot": 1, "level": 100, "ability": "Teravolt", "item": "Icium Z", "nature": "Naive",
-    "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
-    "evs": {"hp":0,"at":252,"df":0,"sa":4,"sd":0,"sp":252},
-    "moves": ["Draco Meteor", "Dragon Claw", "Freeze Shock", "Fusion Bolt"]
-  }
-},
-"Iron Jugulis": {
-  "Lvl 100 Res (VR Doubles)": {
-    "slot": 2, "level": 100, "ability": "Quark Drive", "item": "Booster Energy", "nature": "Timid",
-    "ivs": {"hp":31,"at":0,"df":31,"sa":31,"sd":31,"sp":31},
-    "evs": {"hp":0,"at":0,"df":0,"sa":252,"sd":4,"sp":252},
-    "moves": ["Dark Pulse", "Hurricane", "Tailwind", "Dragon Cheer"]
-  }
-},
-"Chandelure": {
-  "Lvl 100 Res (VR Doubles)": {
-    "slot": 3, "level": 100, "ability": "Flame Body", "item": "Chandelurite", "nature": "Modest",
-    "ivs": {"hp":31,"at":0,"df":31,"sa":31,"sd":31,"sp":31},
-    "evs": {"hp":0,"at":0,"df":0,"sa":252,"sd":4,"sp":252},
-    "moves": ["Shadow Ball", "Overheat", "Heat Wave", "Energy Ball"]
-  }
-},
-"Chandelure-Mega": {
-  "Lvl 100 Res (VR Doubles)": {
-    "slot": 4, "level": 100, "ability": "Shadow Tag", "item": "Chandelurite", "nature": "Modest",
-    "ivs": {"hp":31,"at":0,"df":31,"sa":31,"sd":31,"sp":31},
-    "evs": {"hp":0,"at":0,"df":0,"sa":252,"sd":4,"sp":252},
-    "moves": ["Shadow Ball", "Overheat", "Heat Wave", "Energy Ball"]
-  }
-},
-"Slowking-Galar": {
-  "Lvl 100 Res (VR Doubles)": {
-    "slot": 5, "level": 100, "ability": "Curious Medicine", "item": "Quick Claw", "nature": "Modest",
-    "ivs": {"hp":31,"at":0,"df":31,"sa":31,"sd":31,"sp":31},
-    "evs": {"hp":252,"at":0,"df":0,"sa":252,"sd":4,"sp":0},
-    "moves": ["Psychic Noise", "Acid Spray", "Ice Beam", "Thunder Wave"]
-  }
-},
-"Mamoswine#2": {
-  "Lvl 100 Res (VR Doubles)": {
-    "slot": 6, "level": 100, "ability": "Intimidate", "item": "Assault Vest", "nature": "Adamant",
-    "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
-    "evs": {"hp":252,"at":252,"df":0,"sa":0,"sd":4,"sp":0},
-    "moves": ["Icicle Crash", "Ice Shard", "Headlong Rush", "Knock Off"]
-  }
-},
 "Iron Hands": {
   "Lvl 100 Mr Tah (VR Doubles)": {
     "slot": 0, "level": 100, "ability": "Quark Drive", "item": "Booster Energy", "nature": "Brave",
@@ -2263,6 +2207,62 @@ var TRAINER_SETS_SV = {
     "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":0},
     "evs": {"hp":252,"at":252,"df":0,"sa":0,"sd":4,"sp":0},
     "moves": ["Iron Head", "Leech Life", "Liquidation", "Drill Run"]
+  }
+},
+"Reshiram": {
+  "Lvl 100 Res (VR Doubles)": {
+    "slot": 0, "level": 100, "ability": "Turboblaze", "item": "Choice Scarf", "nature": "Timid",
+    "ivs": {"hp":31,"at":0,"df":31,"sa":31,"sd":31,"sp":31},
+    "evs": {"hp":0,"at":0,"df":0,"sa":252,"sd":4,"sp":252},
+    "moves": ["Fusion Flare", "Draco Meteor", "Dragon Pulse", "Earth Power"]
+  }
+},
+"Kyurem-Black#2": {
+  "Lvl 100 Res (VR Doubles)": {
+    "slot": 1, "level": 100, "ability": "Teravolt", "item": "Icium Z", "nature": "Naive",
+    "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
+    "evs": {"hp":0,"at":252,"df":0,"sa":4,"sd":0,"sp":252},
+    "moves": ["Draco Meteor", "Dragon Claw", "Freeze Shock", "Fusion Bolt"]
+  }
+},
+"Iron Jugulis": {
+  "Lvl 100 Res (VR Doubles)": {
+    "slot": 2, "level": 100, "ability": "Quark Drive", "item": "Booster Energy", "nature": "Timid",
+    "ivs": {"hp":31,"at":0,"df":31,"sa":31,"sd":31,"sp":31},
+    "evs": {"hp":0,"at":0,"df":0,"sa":252,"sd":4,"sp":252},
+    "moves": ["Dark Pulse", "Hurricane", "Tailwind", "Dragon Cheer"]
+  }
+},
+"Chandelure": {
+  "Lvl 100 Res (VR Doubles)": {
+    "slot": 3, "level": 100, "ability": "Flame Body", "item": "Chandelurite", "nature": "Modest",
+    "ivs": {"hp":31,"at":0,"df":31,"sa":31,"sd":31,"sp":31},
+    "evs": {"hp":0,"at":0,"df":0,"sa":252,"sd":4,"sp":252},
+    "moves": ["Shadow Ball", "Overheat", "Heat Wave", "Energy Ball"]
+  }
+},
+"Chandelure-Mega": {
+  "Lvl 100 Res (VR Doubles)": {
+    "slot": 4, "level": 100, "ability": "Shadow Tag", "item": "Chandelurite", "nature": "Modest",
+    "ivs": {"hp":31,"at":0,"df":31,"sa":31,"sd":31,"sp":31},
+    "evs": {"hp":0,"at":0,"df":0,"sa":252,"sd":4,"sp":252},
+    "moves": ["Shadow Ball", "Overheat", "Heat Wave", "Energy Ball"]
+  }
+},
+"Slowking-Galar": {
+  "Lvl 100 Res (VR Doubles)": {
+    "slot": 5, "level": 100, "ability": "Curious Medicine", "item": "Quick Claw", "nature": "Modest",
+    "ivs": {"hp":31,"at":0,"df":31,"sa":31,"sd":31,"sp":31},
+    "evs": {"hp":252,"at":0,"df":0,"sa":252,"sd":4,"sp":0},
+    "moves": ["Psychic Noise", "Acid Spray", "Ice Beam", "Thunder Wave"]
+  }
+},
+"Mamoswine#2": {
+  "Lvl 100 Res (VR Doubles)": {
+    "slot": 6, "level": 100, "ability": "Intimidate", "item": "Assault Vest", "nature": "Adamant",
+    "ivs": {"hp":31,"at":31,"df":31,"sa":31,"sd":31,"sp":31},
+    "evs": {"hp":252,"at":252,"df":0,"sa":0,"sd":4,"sp":0},
+    "moves": ["Icicle Crash", "Ice Shard", "Headlong Rush", "Knock Off"]
   }
 },
 "Avalugg-Hisui": {
