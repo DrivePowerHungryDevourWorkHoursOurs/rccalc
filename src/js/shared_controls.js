@@ -2029,7 +2029,7 @@ $(function () {
 	var target = document.getElementById("damageValues");
 	if (!target) return;
 
-	var rollList = /\(\s*\d+(?:\s*,\s*\d+)+\s*\)/g;
+	var rollList = /\d+(?:\s*,\s*\d+)+(?=\s*\))/g; // also matches after "1st Hit:"
 
 	function colourList(list) {
 		var count = list.match(/\d+/g).length;
