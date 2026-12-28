@@ -210,3 +210,7 @@ input.select2-input {
 .dmg-roll-low { color: #4db8ff; }
 .dmg-roll-eighth { color: #5cdb5c; }
 .dmg-roll-high { color: #ff5c5c; }
+
+
+.total.nature-up { color: #ff5c5c; }
+.total.nature-down { color: #4db8ff; }

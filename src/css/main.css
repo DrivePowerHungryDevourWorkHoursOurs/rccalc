@@ -746,3 +746,6 @@ table.field {
 .dmg-roll-low { color: #0066cc; font-weight: bold; }
 .dmg-roll-eighth { color: #1a7f1a; font-weight: bold; }
 .dmg-roll-high { color: #cc0000; font-weight: bold; }
+
+.total.nature-up { color: #cc0000; }
+.total.nature-down { color: #0066cc; }

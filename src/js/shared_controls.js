@@ -1413,6 +1413,12 @@ function calcStat(poke, StatID) {
 		total *= 2;
 	}
 	stat.find(".total").text(total);
+	// Colour the stat the nature raises (red) and lowers (blue). Neutral natures raise and lower the same stat.
+	var effect = (nature && calc.NATURES[nature]) || [];
+	var changes = effect[0] !== effect[1];
+	stat.find(".total")
+		.toggleClass("nature-up", changes && effect[0] === legacyStatToStat(StatID))
+		.toggleClass("nature-down", changes && effect[1] === legacyStatToStat(StatID));
 	return total;
 }
 
