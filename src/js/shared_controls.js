@@ -2023,3 +2023,39 @@ $("#mainResult").click(function () {
 		}, 1500);
 	});
 });
+
+// Colour the damage rolls: lowest blue, 8th green, highest red.
+$(function () {
+	var target = document.getElementById("damageValues");
+	if (!target) return;
+
+	var rollList = /\(\s*\d+(?:\s*,\s*\d+)+\s*\)/g;
+
+	function colourList(list) {
+		var count = list.match(/\d+/g).length;
+		var i = 0;
+		return list.replace(/\d+/g, function (num) {
+			var cls = "";
+			if (i === 0) cls = "dmg-roll-low";
+			else if (i === count - 1) cls = "dmg-roll-high";
+			else if (i === 7) cls = "dmg-roll-eighth";
+			i++;
+			return cls ? '<span class="' + cls + '">' + num + '</span>' : num;
+		});
+	}
+
+	function colourRolls() {
+		var walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
+		var nodes = [];
+		while (walker.nextNode()) nodes.push(walker.currentNode);
+		nodes.forEach(function (node) {
+			var text = node.nodeValue;
+			if (!text.match(rollList)) return;
+			var html = $("<div>").text(text).html().replace(rollList, colourList);
+			$(node).replaceWith($.parseHTML(html));
+		});
+	}
+
+	new MutationObserver(colourRolls).observe(target, {childList: true, characterData: true, subtree: true});
+	colourRolls();
+});
