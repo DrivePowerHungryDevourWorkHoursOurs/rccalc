@@ -108,7 +108,23 @@ function statToLegacyStat(stat, gen) {
 	}
 }
 
+// Splits a "Nickname (Species) (M) @ Item" header. Returns null if there is no nickname.
+function parseNickname(row) {
+	if (row.charAt(0) === '-') return null;
+	var at = row.indexOf(' @ ');
+	var head = (at === -1 ? row : row.slice(0, at)).replace(/\s*\((M|F|N)\)\s*$/, '').trim();
+	var match = /^(.*\S)\s*\(([^()]+)\)$/.exec(head);
+	if (!match) return null;
+	var species = checkExceptionsImport(match[2].trim());
+	if (calc.SPECIES[9][species] === undefined) return null;
+	// offset is the species' position once the row is split on ( ) @
+	return {nickname: match[1], name: species, offset: match[1].split(/[()@]/).length};
+}
+
 function findSpecies(row) {
+	// Checked first, so a nickname that is itself a species name is not mistaken for the species
+	var nicknamed = parseNickname(row);
+	if (nicknamed) return nicknamed;
 	row = row.split(/[()@]/);
 	// Skip if the row contains the ability As One (Spectrier / Glastrier),
 	// so that it is not treated as a separate Pokemon.
@@ -267,6 +283,7 @@ function addToDex(poke) {
 		dexObject.sps = poke.sps;
 	}
 	dexObject.moves = poke.moves;
+	if (poke.nickname) dexObject.nickname = poke.nickname;
 	dexObject.nature = poke.nature;
 	dexObject.gender = poke.gender;
 	dexObject.item = poke.item;
@@ -335,8 +352,10 @@ function addSets(pokes, name) {
 			currentPoke = getStats(currentPoke, rows, i + 1);
 			currentPoke = getMoves(currentPoke, rows, i + 1);
 			if (currentRow[species.offset].trim().endsWith('-Gmax')) currentPoke.isGmax = true;
-			if (species.offset === 1 && currentRow[0].trim()) {
-				currentPoke.nameProp = currentRow[0].trim();
+			if (species.nickname) currentPoke.nickname = species.nickname;
+			// Box sets must keep the name "Box", or they never show up in the Box
+			if (species.nickname && name !== "Box") {
+				currentPoke.nameProp = species.nickname;
 			} else {
 				currentPoke.nameProp = name;
 			}

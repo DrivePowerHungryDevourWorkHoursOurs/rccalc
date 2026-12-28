@@ -233,7 +233,7 @@ $(function () {
   var STAT_ORDER = ["hp", "at", "df", "sa", "sd", "sp"];
   function setToShowdown(e) {
     var s = e.set, l = [];
-    var head = e.species;
+    var head = s.nickname ? s.nickname + " (" + e.species + ")" : e.species;
     if (s.gender === "M" || s.gender === "F") head += " (" + s.gender + ")";
     if (s.item) head += " @ " + s.item;
     l.push(head);
@@ -525,6 +525,8 @@ $(function () {
       var customsets = {};
       try { customsets = JSON.parse(localStorage.customsets || "{}"); } catch (e) {}
       customsets[species] = customsets[species] || {};
+      var old = customsets[species][BOX_NAME];
+      if (old && old.nickname) set.nickname = old.nickname;
       customsets[species][BOX_NAME] = set;
       if (typeof updateDex === "function") {
         updateDex(customsets); // the calc's own import code: fills every SETDEX_* and saves localStorage.customsets
@@ -691,7 +693,7 @@ $(function () {
     function buildCard(e, exp, active, showItem) {
       var $card = $('<div class="tp-card"></div>')
         .toggleClass("tp-active", active)
-        .attr("title", e.species + " (" + e.setName + ")" + ((e.set.moves || []).length ? "\n" + e.set.moves.join(", ") : ""));
+        .attr("title", (e.set.nickname ? e.set.nickname + " - " : "") + e.species + " (" + e.setName + ")" + ((e.set.moves || []).length ? "\n" + e.set.moves.join(", ") : ""));
       var $icon = $('<img class="tp-icon" alt="">').appendTo($card);
       // Cap every icon to the same box and never upscale, so a big local sprite ends up the same size as the small ones
       [["width", "auto"], ["height", "auto"], ["max-width", ICON_MAX_W + "px"], ["max-height", ICON_MAX_H + "px"], ["object-fit", "contain"]]
