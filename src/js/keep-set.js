@@ -9,7 +9,7 @@ $(function () {
 	function esc(v) { return $("<div>").text(v).html().replace(/"/g, "&quot;"); }
 
 	$("<style>").text(
-		".dex-view{position:fixed;top:0;left:0;right:0;bottom:0;z-index:10000;display:flex;flex-direction:column;padding:10px;box-sizing:border-box;font-size:14px}" +
+		".dex-view{position:fixed;top:0;left:0;right:0;bottom:0;z-index:10000;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;flex-direction:column;padding:10px;box-sizing:border-box;font-size:14px}" +
 		".dex-body{flex:1;min-height:0;display:flex;gap:10px}.dex-body>div{border:1px solid #777;border-radius:8px;padding:8px;box-sizing:border-box;min-height:0}" +
 		".dex-side{width:290px;flex:none;display:flex;flex-direction:column;gap:6px}.dex-tabs{display:flex;flex-wrap:wrap;gap:4px}.dex-view .dex-tabs .btn{flex:1 1 40%;margin:0;border-radius:5px;white-space:nowrap}.dex-view .dex-back{width:auto;white-space:nowrap;margin:0}" +
 		".dex-tabs .dex-on{outline:2px solid #5897fb;outline-offset:-2px}.dex-list{flex:1;overflow:auto}" +
@@ -49,7 +49,7 @@ $(function () {
 		var p = RCDEX.s[toId(name)];
 		if (!p) return "";
 		var label = p === current ? "<b>" + esc(p.n) + "</b>" : link(p.n);
-		return '<span><img loading="lazy" alt="" src="' + spriteUrl(p) + '"> ' + label + "</span>";
+		return "<span>" + icon(p) + " " + label + "</span>";
 	}
 
 	function evolutions(root, current) {
@@ -142,10 +142,16 @@ $(function () {
 			who.map(function (k) { return item("dex", k, RCDEX.s[k]); }).join("") + "</div>");
 	}
 
+	// Small sprites come from img/Pokemon; forms with no icon there fall back to Showdown
+	function icon(x, cls) {
+		return '<img loading="lazy" alt=""' + (cls ? ' class="' + cls + '"' : "") + ' src="img/Pokemon/' + encodeURIComponent(x.n.replace(/:/g, "_")) +
+			'.png" onerror="this.onerror=null;this.src=\'' + spriteUrl(x) + '\'">';
+	}
+
 	function item(kind, id, x) {
 		if (kind === "abil") return '<div class="dex-item" data-abil="' + id + '"><span>' + esc(x[0]) + "</span><small>Ability</small></div>";
 		if (kind === "move") return '<div class="dex-item" data-move="' + id + '"><span>' + esc(x[0]) + "</span>" + type(x[1]) + category(x[2]) + "</div>";
-		return '<div class="dex-item" data-dex="' + id + '"><img class="dex-mon" loading="lazy" alt="" src="' + spriteUrl(x) + '">' +
+		return '<div class="dex-item" data-dex="' + id + '">' + icon(x, "dex-mon") +
 			"<span>" + esc(x.n) + "</span>" + x.t.map(type).join("") + "</div>";
 	}
 
@@ -229,7 +235,7 @@ $(function () {
 		if (!$view) build();
 		// match the current light / dark theme
 		var bg = $("body").css("background-color");
-		$view.css({background: /rgba\(.*, 0\)|transparent/.test(bg) ? "#fff" : bg, color: $("body").css("color")}).css("display", "flex");
+		$view.css({background: /rgba\(.*, 0\)|transparent/.test(bg) ? "rgba(255, 255, 255, 0.75)" : bg.replace(/^rgb\((.*)\)$/, "rgba($1, 0.75)"), color: $("body").css("color")}).css("display", "flex");
 		$("body").css("overflow", "hidden");
 		render(toId(species === "Aegislash-Both" ? "Aegislash" : species), sprite);
 	}
