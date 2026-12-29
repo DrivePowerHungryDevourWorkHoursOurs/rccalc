@@ -556,6 +556,8 @@ $(".move-selector").change(function () {
 	} else {
 		moveGroupObj.children(".move-hits").val(1);
 		moveGroupObj.children(".move-hits").hide();
+		// don't carry the count over from whatever move was in this slot before
+		moveGroupObj.children(".move-times").val(1);
 		moveGroupObj.children(".move-times").show();
 	}
 	var isDynamaxed = pokeObj.find(".max").prop("checked");
