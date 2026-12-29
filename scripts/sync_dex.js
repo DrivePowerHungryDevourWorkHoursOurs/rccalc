@@ -13,20 +13,30 @@ const OUT = path.join(__dirname, '../src/js/data/rcdex.js');
 (async () => {
 	const dir = process.argv[2];
 	const data = {};
-	for (const [name, file, global] of lib.files) {
-		let text;
-		if (dir) {
-			text = fs.readFileSync(path.join(dir, file), 'utf8');
-		} else {
-			const res = await fetch(lib.base + file);
-			if (!res.ok) throw new Error(`${file}: HTTP ${res.status}`);
-			text = await res.text();
+	for (const [name, urls, global] of lib.files) {
+		const local = urls[0].split('/data/')[1];
+		let error;
+		for (const url of dir ? [path.join(dir, local)] : urls) {
+			try {
+				let text;
+				if (dir) {
+					text = fs.readFileSync(url, 'utf8');
+				} else {
+					const res = await fetch(url);
+					if (!res.ok) throw new Error(`HTTP ${res.status}`);
+					text = await res.text();
+				}
+				const sandbox = {};
+				sandbox.window = sandbox.exports = sandbox;
+				vm.runInNewContext(text, sandbox);
+				data[name] = sandbox[global] || sandbox[global + 'Vanilla'];
+				if (!data[name]) throw new Error(`did not define ${global}`);
+				break;
+			} catch (e) {
+				error = new Error(`${url}: ${e.message}`);
+			}
 		}
-		const sandbox = {};
-		sandbox.window = sandbox.exports = sandbox;
-		vm.runInNewContext(text, sandbox);
-		if (!sandbox[global]) throw new Error(`${file}: did not define ${global}`);
-		data[name] = sandbox[global];
+		if (!data[name]) throw error;
 	}
 
 	const old = {window: {}};

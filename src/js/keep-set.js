@@ -23,20 +23,21 @@ function rcDescribeEvo(e, from) {
 $(function () {
 	var $view, $main, $list, $status, tab = "all";
 	var redraw = null; // repaints the page on screen after new data arrives
-	var snapshot = null, syncedAt = 0, syncing = false, syncStatus = "";
+	var rows = [], shown = 0; // search results, added to the list a batch at a time
+	var syncedAt = 0, syncing = false, syncStatus = "", problems = [];
 	var SPRITES = "https://play.pokemonshowdown.com/sprites/";
 	// Showdown-style ids: lowercase letters and digits only, accents removed
 	function toId(name) { return String(name || "").normalize("NFD").toLowerCase().replace(/[^a-z0-9]/g, ""); }
 	function esc(v) { return $("<div>").text(v).html().replace(/"/g, "&quot;"); }
 
 	$("<style>").text(
-		".dex-view{position:fixed;top:0;left:0;right:0;bottom:0;z-index:10000;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;flex-direction:column;padding:10px;box-sizing:border-box;font-size:14px}" +
+		".dex-view{position:fixed;top:0;left:0;right:0;bottom:0;z-index:10000;display:flex;flex-direction:column;padding:10px;box-sizing:border-box;font-size:14px}" +
 		".dex-body{flex:1;min-height:0;display:flex;gap:10px}.dex-body>div{border:1px solid #777;border-radius:8px;padding:8px;box-sizing:border-box;min-height:0}" +
 		".dex-side{width:290px;flex:none;display:flex;flex-direction:column;gap:6px}.dex-tabs{display:flex;flex-wrap:wrap;gap:4px}.dex-view .dex-tabs .btn{flex:1 1 40%;margin:0;border-radius:5px;white-space:nowrap}.dex-view .dex-back{width:auto;white-space:nowrap;margin:0}" +
 		".dex-tabs .dex-on{outline:2px solid #5897fb;outline-offset:-2px}.dex-list{flex:1;overflow:auto}" +
 		".dex-item{display:flex;align-items:center;gap:6px;border:1px solid #777;border-radius:5px;padding:2px 6px;margin-bottom:3px;min-height:32px;cursor:pointer}" +
 		".dex-item span{flex:1}.dex-item:hover{background:rgba(128,128,128,.25);transform:translateX(3px)}" +
-		".dex-item{transition:background-color .15s,transform .15s}"+
+		".dex-item{transition:background-color .15s,transform .15s;content-visibility:auto;contain-intrinsic-size:auto 32px}.dex-main,.dex-list{contain:layout paint}" +
 		".dex-view .btn{transition:background-color .15s,outline-color .15s,transform .1s}.dex-view .btn:active{transform:scale(.97)}" +
 		".dex-status{margin-left:10px;opacity:.7;font-size:12px}" +
 		"@keyframes dex-fade{from{opacity:0}}@keyframes dex-rise{from{opacity:0;transform:translateY(8px)}}@keyframes dex-grow{from{transform:scaleX(0)}}@keyframes dex-pop{from{opacity:0;transform:scale(.9)}}" +
@@ -188,28 +189,38 @@ $(function () {
 	}
 
 	function item(kind, id, x) {
+		if (kind === "cat") return '<div class="dex-item" data-cat="' + id + '"><span>' + CATS[id][0] + " moves</span><small>Category</small></div>";
 		if (kind === "abil") return '<div class="dex-item" data-abil="' + id + '"><span>' + esc(x[0]) + "</span><small>Ability</small></div>";
 		if (kind === "move") return '<div class="dex-item" data-move="' + id + '"><span>' + esc(x[0]) + "</span>" + type(x[1]) + category(x[2]) + "</div>";
 		return '<div class="dex-item" data-dex="' + id + '">' + icon(x, "dex-mon") +
 			"<span>" + esc(x.n) + "</span>" + x.t.map(type).join("") + "</div>";
 	}
 
+	// Only build the rows near the top; more are added as the list is scrolled
+	function more(count) {
+		var next = rows.slice(shown, shown + (count || 80));
+		shown += next.length;
+		$list.append(next.map(function (r) { return item(r[0], r[1], r[2]); }).join(""));
+	}
+
 	function filter() {
 		var q = toId($view.find(".dex-search").val());
-		var html = "";
+		rows = [];
 		if (tab === "all" || tab === "dex") Object.keys(RCDEX.s).sort(function (a, b) { return RCDEX.s[a].num - RCDEX.s[b].num; }).forEach(function (k) {
-			if (k.indexOf(q) > -1) html += item("dex", k, RCDEX.s[k]);
+			if (k.indexOf(q) > -1) rows.push(["dex", k, RCDEX.s[k]]);
 		});
 		if (tab === "move" || tab === "all") Object.keys(CATS).forEach(function (f) {
-			if ((toId(CATS[f][0]) + "moves").indexOf(q) > -1 && (tab === "move" || q)) html += '<div class="dex-item" data-cat="' + f + '"><span>' + CATS[f][0] + " moves</span><small>Category</small></div>";
+			if ((toId(CATS[f][0]) + "moves").indexOf(q) > -1 && (tab === "move" || q)) rows.push(["cat", f]);
 		});
 		if (tab === "all" || tab === "move") Object.keys(RCDEX.m).sort().forEach(function (k) {
-			if (k.indexOf(q) > -1) html += item("move", k, RCDEX.m[k]);
+			if (k.indexOf(q) > -1) rows.push(["move", k, RCDEX.m[k]]);
 		});
 		if (tab === "all" || tab === "abil") Object.keys(RCDEX.a).sort().forEach(function (k) {
-			if (k.indexOf(q) > -1) html += item("abil", k, RCDEX.a[k]);
+			if (k.indexOf(q) > -1) rows.push(["abil", k, RCDEX.a[k]]);
 		});
-		$list.html(html || "<p>No results.</p>").scrollTop(0);
+		$list.html(rows.length ? "" : "<p>No results.</p>").scrollTop(0);
+		shown = 0;
+		more();
 	}
 
 	function render(id, sprite) {
@@ -252,35 +263,52 @@ $(function () {
 		$status.text(syncing ? "Checking dex.pbblegacy.com\u2026" : {
 			live: "Up to date with dex.pbblegacy.com",
 			partial: "Partly updated: some dex files didn't load",
-			offline: "Couldn't reach dex.pbblegacy.com, showing the saved copy"
-		}[syncStatus] || "");
+			offline: "Couldn't update, showing the saved copy" + (problems.length ? " (" + problems[0] + ")" : "")
+		}[syncStatus] || "").attr("title", problems.join("\n"));
 	}
 
-	// Fetch the latest dex data (at most every 10 minutes) and repaint without losing the reader's place
+	function repaint(data) {
+		window.RCDEX = data;
+		var had = shown, listTop = $list.scrollTop(), viewTop = $view.find(".dex-body").scrollTop();
+		var tops = $main.children().map(function () { return this.scrollTop; }).get();
+		filter();
+		if (had > shown) more(had - shown);
+		$list.scrollTop(listTop);
+		if (redraw) show(redraw, false);
+		$main.children().each(function (i) { this.scrollTop = tops[i] || 0; });
+		$view.find(".dex-body").scrollTop(viewTop);
+	}
+
+	// Fetch the latest dex data in the background (at most every 10 minutes)
 	function sync() {
 		if (syncing || (syncStatus === "live" && Date.now() - syncedAt < 600000)) return;
+		var worker, timer;
+		function done(reply) {
+			clearTimeout(timer);
+			if (worker) worker.terminate();
+			syncing = false;
+			syncStatus = reply.status;
+			problems = reply.problems || [];
+			syncedAt = Date.now();
+			setStatus();
+			if (problems.length && window.console) console.warn("Pok\u00e9dex sync:\n" + problems.join("\n"));
+			if (reply.data) repaint(reply.data);
+		}
 		syncing = true;
 		setStatus();
-		function failed() { syncing = false; syncStatus = "offline"; setStatus(); }
-		function run() {
-			window.rcDexSync(snapshot, function (data, status) {
-				syncing = false;
-				syncStatus = status;
-				syncedAt = Date.now();
-				setStatus();
-				if (status === "offline") return;
-				window.RCDEX = data;
-				var listTop = $list.scrollTop(), viewTop = $view.find(".dex-body").scrollTop();
-				var tops = $main.children().map(function () { return this.scrollTop; }).get();
-				filter();
-				$list.scrollTop(listTop);
-				if (redraw) show(redraw, false);
-				$main.children().each(function (i) { this.scrollTop = tops[i] || 0; });
-				$view.find(".dex-body").scrollTop(viewTop);
-			});
+		try {
+			worker = new Worker("./js/dex-live.js");
+		} catch (e) {
+			return done({status: "offline", problems: [location.protocol === "file:" ? "open the calculator through its server, not as a file" : e.message]});
 		}
-		if (window.rcDexSync) run();
-		else $.ajax({url: "./js/dex-live.js", dataType: "script", cache: true}).done(run).fail(failed);
+		worker.onmessage = function (e) { done(e.data); };
+		worker.onerror = function (e) { done({status: "offline", problems: [e.message || "js/dex-live.js didn't load"]}); };
+		timer = setTimeout(function () { done({status: "offline", problems: ["timed out after 90 seconds"]}); }, 90000);
+		// pokedex.js and movedex.js as rc_overrides.js loaded them, where that page has it
+		var spare = {};
+		if (window.RC_LIVE) spare.pokedex = window.RC_LIVE;
+		if (window.RC_MOVES_LIVE) spare.moves = window.RC_MOVES_LIVE;
+		worker.postMessage({snapshot: window.RCDEX, spare: spare});
 	}
 
 	function build() {
@@ -292,7 +320,14 @@ $(function () {
 		$list = $view.find(".dex-list");
 		$status = $view.find(".dex-status");
 		$view.find(".dex-back").on("click", close);
-		$view.find(".dex-search").on("input", filter);
+		var typing;
+		$view.find(".dex-search").on("input", function () {
+			clearTimeout(typing);
+			typing = setTimeout(filter, 120);
+		});
+		$list.on("scroll", function () {
+			if (this.scrollTop + this.clientHeight > this.scrollHeight - 400) more();
+		});
 		$view.find("[data-tab]").on("click", function () {
 			tab = $(this).attr("data-tab");
 			$view.find("[data-tab]").removeClass("dex-on");
@@ -316,14 +351,14 @@ $(function () {
 	function open(species, sprite) {
 		if (!window.RCDEX) {
 			$.ajax({url: "./js/data/rcdex.js", dataType: "script", cache: true})
-				.done(function () { snapshot = window.RCDEX; open(species, sprite); })
+				.done(function () { open(species, sprite); })
 				.fail(function () { alert("Couldn't load js/data/rcdex.js"); });
 			return;
 		}
 		if (!$view) build();
 		// match the current light / dark theme
 		var bg = $("body").css("background-color");
-		$view.css({background: /rgba\(.*, 0\)|transparent/.test(bg) ? "rgba(255, 255, 255, 0.75)" : bg.replace(/^rgb\((.*)\)$/, "rgba($1, 0.75)"), color: $("body").css("color")}).css("display", "flex");
+		$view.css({background: /rgba\(.*, 0\)|transparent/.test(bg) ? "rgba(255, 255, 255, 0.97)" : bg.replace(/^rgb\((.*)\)$/, "rgba($1, 0.97)"), color: $("body").css("color")}).css("display", "flex");
 		$("body").css("overflow", "hidden");
 		// The Pokédex has no Gigantamax pages, and one shared Meowstic Mega
 		if (/-Gmax$/.test(species)) { species = species.replace(/-Gmax$/, ""); sprite = ""; }
