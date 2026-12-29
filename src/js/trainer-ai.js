@@ -946,11 +946,15 @@
       user.species = Object.assign({}, user.species, {types: [mv.type]});
       user.types = [mv.type];
     }
-    var d = eighthRoll(calc.calculate(GENERATION, user, defender, mv, field));
-    var n = move.name, w = field.weather || '';
-    var skips = attacker.item === 'Power Herb' || /^Solar /.test(n) && /Sun/.test(w) ||
+    var result = calc.calculate(GENERATION, user, defender, mv, field), d = rawEighthRoll(result);
+    var n = move.name;
+    // Weather only skips the charge if it's actually in effect for the AI's Pokemon
+    var negated = [attacker.ability, defender.ability].some(function (a) { return a === 'Air Lock' || a === 'Cloud Nine'; });
+    var w = negated || attacker.item === 'Utility Umbrella' ? '' : field.weather || '';
+    var skips = attacker.item === 'Power Herb' || /^Solar /.test(n) && (/Sun/.test(w) || attacker.ability === 'Mega Sol') ||
       n === 'Electro Shot' && /Rain/.test(w);
     if (has(CHARGE, n) && !skips) d = d / 1.5;
+    d = adjustForDefender(result, d); // after the penalty, so Sash / Sturdy judge the reduced hit
     var bypass = attacker.ability === 'Infiltrator' || !!(data.flags && data.flags.sound);
     if (foeSub && !bypass && d < Math.floor(defender.maxHP() / 4)) d = 0;
     return d;

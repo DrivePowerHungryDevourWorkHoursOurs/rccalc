@@ -32,7 +32,7 @@ $(function () {
 	function esc(v) { return $("<div>").text(v).html().replace(/"/g, "&quot;"); }
 
 	$("<style>").text(
-		".dex-view{position:fixed;top:0;left:0;right:0;bottom:0;z-index:10000;display:flex;flex-direction:column;padding:10px;box-sizing:border-box;font-size:14px}" +
+		".dex-view{position:fixed;top:0;left:0;right:0;bottom:0;z-index:10000;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);display:flex;flex-direction:column;padding:10px;box-sizing:border-box;font-size:14px}" +
 		".dex-body{flex:1;min-height:0;display:flex;gap:10px}.dex-body>div{border:1px solid #777;border-radius:8px;padding:8px;box-sizing:border-box;min-height:0}" +
 		".dex-side{width:290px;flex:none;display:flex;flex-direction:column;gap:6px}.dex-tabs{display:flex;flex-wrap:wrap;gap:4px}.dex-view .dex-tabs .btn{flex:1 1 40%;margin:0;border-radius:5px;white-space:nowrap}.dex-view .dex-back,.dex-view .dex-nav{width:auto;white-space:nowrap;margin:0}" +
 		".dex-tabs .dex-on{outline:2px solid #5897fb;outline-offset:-2px}.dex-list{flex:1;overflow:auto}" +
@@ -48,14 +48,14 @@ $(function () {
 		".dex-still>div,.dex-still .dex-fill,.dex-still .dex-art{animation:none}" +
 		"@media(prefers-reduced-motion:reduce){.dex-view,.dex-view *{animation:none!important;transition:none!important}}" +
 		".dex-item .dex-mon{width:32px;height:28px;object-fit:contain}" +
-		".dex-main{flex:1;display:flex;gap:16px}.dex-main>div{flex:1;min-width:0;overflow:auto}" +
+		".dex-main{flex:1;min-height:0;display:flex;gap:16px}.dex-main>div{flex:1;min-width:0;overflow:auto}" +
 		".dex-view h2{margin:0 0 6px}.dex-view h4{text-align:center;margin:8px 0 4px}.dex-view p{margin:8px 0}" +
 		".dex-view table{width:100%;border-collapse:collapse}.dex-view td{border:1px solid #777;padding:4px 6px}" +
 		".dex-view a{cursor:pointer}.dex-view .dex-stat td{border:0;padding:1px 5px;text-align:right}.dex-view .dex-stat .dex-barcell{width:65%;text-align:left}.dex-fill{height:11px;border-radius:2px;border:1px solid rgba(0,0,0,.35)}" +
 		".dex-figs{display:flex;gap:36px}.dex-big{font-size:28px}" +
-		".dex-item.dex-mv,.dex-head{display:flex;align-items:center;gap:6px;padding:2px 6px;contain-intrinsic-size:auto 32px}.dex-mv span,.dex-head span{flex:1;min-width:0}" +
+		".dex-item.dex-mv,.dex-head{display:flex;align-items:center;gap:6px;padding:2px 6px;contain-intrinsic-size:auto 32px}.dex-mv span,.dex-head span{flex:0 1 160px;min-width:0}.dex-mv.dex-noted span{flex-basis:280px}" +
 		".dex-mv>small,.dex-head>small{flex:none;width:34px;text-align:right}.dex-mv>.dex-lv,.dex-head>.dex-lv{width:40px;text-align:left}.dex-mv img{flex:none;width:32px}.dex-head{font-size:11px;opacity:.65;border:1px solid transparent}.dex-head i{width:70px;flex:none}" +
-		".dex-noted span small{display:block;opacity:.7}.dex-view .dex-nav{margin:0 0 0 6px}" +
+		".dex-noted span small{display:block;opacity:.7}.dex-page{flex:1;min-width:0;display:flex;flex-direction:column}.dex-view .dex-nav{align-self:flex-start;position:sticky;bottom:0;margin:6px 0 0}" +
 		".dex-evo{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0}.dex-evo img{width:40px;height:40px;object-fit:contain;vertical-align:middle}.dex-view .dex-evo a{text-decoration:underline}" +
 		"@media(max-width:800px){.dex-body,.dex-main{flex-direction:column;overflow:auto}.dex-side{width:auto;height:45vh}.dex-body>div,.dex-main>div{flex:none}}"
 	).appendTo("head");
@@ -297,7 +297,7 @@ $(function () {
 		here = key;
 		show(draw);
 		$view.find(".dex-body").scrollTop(0);
-		$view.find(".dex-nav").prop("disabled", !past.length);
+		$view.find(".dex-nav").toggle(past.length > 0);
 	}
 
 	function back() {
@@ -306,7 +306,7 @@ $(function () {
 		here = page.key;
 		show(page.draw);
 		scrollBack(page.at);
-		$view.find(".dex-nav").prop("disabled", !past.length);
+		$view.find(".dex-nav").toggle(past.length > 0);
 	}
 
 	function repaint(data) {
@@ -353,10 +353,10 @@ $(function () {
 	}
 
 	function build() {
-		$view = $('<div class="dex-view"><div style="margin-bottom:8px"><button type="button" class="btn dex-back">Calculator</button><button type="button" class="btn dex-nav" disabled>\u2190 Back</button><span class="dex-status" role="status"></span></div>' +
+		$view = $('<div class="dex-view"><div style="margin-bottom:8px"><button type="button" class="btn dex-back">Calculator</button><span class="dex-status" role="status"></span></div>' +
 			'<div class="dex-body"><div class="dex-side"><div class="dex-tabs"><button type="button" class="btn dex-on" data-tab="all">All</button>' +
 			'<button type="button" class="btn" data-tab="dex">Pokémon</button><button type="button" class="btn" data-tab="move">Moves</button><button type="button" class="btn" data-tab="abil">Abilities</button></div>' +
-			'<input class="dex-search" placeholder="Search..."><div class="dex-list"></div></div><div class="dex-main"></div></div></div>').appendTo("body");
+			'<input class="dex-search" placeholder="Search..."><div class="dex-list"></div></div><div class="dex-page"><div class="dex-main"></div><button type="button" class="btn dex-nav" style="display:none">\u2190 Back</button></div></div></div>').appendTo("body");
 		$main = $view.find(".dex-main");
 		$list = $view.find(".dex-list");
 		$status = $view.find(".dex-status");
@@ -400,7 +400,7 @@ $(function () {
 		if (!$view) build();
 		// match the current light / dark theme
 		var bg = $("body").css("background-color");
-		$view.css({background: /rgba\(.*, 0\)|transparent/.test(bg) ? "#fff" : bg.replace(/^rgb\((.*)\)$/, "rgb($1)"), color: $("body").css("color")}).css("display", "flex");
+		$view.css({background: /rgba\(.*, 0\)|transparent/.test(bg) ? "rgba(255, 255, 255, .72)" : bg.replace(/^rgb\((.*)\)$/, "rgba($1, .72)"), color: $("body").css("color")}).css("display", "flex");
 		$("body").css("overflow", "hidden");
 		// The Pokédex has no Gigantamax pages, and one shared Meowstic Mega
 		if (/-Gmax$/.test(species)) { species = species.replace(/-Gmax$/, ""); sprite = ""; }
