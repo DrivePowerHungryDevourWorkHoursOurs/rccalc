@@ -19,6 +19,7 @@ $(function () {
 		".dex-view h2{margin:0 0 6px}.dex-view h4{text-align:center;margin:8px 0 4px}.dex-view p{margin:8px 0}" +
 		".dex-view table{width:100%;border-collapse:collapse}.dex-view td{border:1px solid #777;padding:4px 6px}" +
 		".dex-view a{cursor:pointer}.dex-view .dex-stat td{border:0;padding:1px 5px;text-align:right}.dex-view .dex-stat .dex-barcell{width:65%;text-align:left}.dex-fill{height:11px;border-radius:2px;border:1px solid rgba(0,0,0,.35)}" +
+		".dex-figs{display:flex;gap:36px}.dex-big{font-size:28px}.dex-view .dex-movelist td{border:0;border-bottom:1px solid #555}.dex-view .dex-movelist .dex-num{text-align:center}" +
 		".dex-evo{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0}.dex-evo img{width:40px;height:40px;object-fit:contain;vertical-align:middle}.dex-view .dex-evo a{text-decoration:underline}" +
 		"@media(max-width:800px){.dex-body,.dex-main{flex-direction:column;overflow:auto}.dex-side{width:auto;height:45vh}.dex-body>div,.dex-main>div{flex:none}}"
 	).appendTo("head");
@@ -86,14 +87,44 @@ $(function () {
 		}).join("") + "</table>";
 	}
 
+	// Move categories (flag: [name, abilities that interact with it])
+	var CATS = {
+		contact: ["Contact", ["Tough Claws", "Long Reach", "Unseen Fist", "Piercing Drill", "Poison Touch", "Fluffy", "Aura Guard", "Static", "Flame Body", "Poison Point", "Effect Spore", "Cute Charm", "Rough Skin", "Iron Barbs", "Gooey", "Tangling Hair", "Aftermath", "Pickpocket", "Mummy", "Lingering Aroma", "Wandering Spirit", "Perish Body"]],
+		wind: ["Wind", ["Wind Power", "Wind Rider"]], slicing: ["Slicing", ["Sharpness"]], kick: ["Kicking", ["Striker"]],
+		punch: ["Punching", ["Iron Fist"]], bite: ["Biting", ["Strong Jaw"]], pulse: ["Pulse", ["Mega Launcher"]],
+		bullet: ["Ball and bomb", ["Bulletproof"]], sound: ["Sound", ["Punk Rock", "Liquid Voice", "Soundproof"]],
+		dance: ["Dance", ["Dancer"]], powder: ["Powder", ["Overcoat"]]
+	};
+	function catLink(f) { return '<a data-cat="' + f + '">' + CATS[f][0] + "</a>"; }
+	function abilityLinks(names) {
+		return names.filter(function (n) { return RCDEX.a[toId(n)]; }).map(function (n) { return '<a data-abil="' + toId(n) + '">' + esc(n) + "</a>"; }).join(", ");
+	}
+
+	function renderCategory(f) {
+		var ids = Object.keys(RCDEX.m).filter(function (k) { return RCDEX.m[k][8].indexOf(f) > -1; }).sort();
+		var stat = function (label, v) { return '<td class="dex-num"><small>' + label + "</small><br>" + v + "</td>"; };
+		$main.html("<div><h2>" + CATS[f][0] + " moves</h2><p>Abilities: " + abilityLinks(CATS[f][1]) + '</p><table class="dex-movelist">' + ids.map(function (k) {
+			var m = RCDEX.m[k];
+			return '<tr><td><a data-move="' + k + '">' + esc(m[0]) + '</a></td><td style="white-space:nowrap">' + type(m[1]) + category(m[2]) + "</td>" +
+				stat("Power", m[3] || "\u2014") + stat("Accuracy", m[4] === true ? "\u2014" : m[4] + "%") + stat("PP", m[5]) + "<td><small>" + esc(m[6]) + "</small></td></tr>";
+		}).join("") + "</table></div>");
+		$view.scrollTop(0);
+	}
+
 	function renderMove(id) {
 		var m = RCDEX.m[id];
 		var learners = Object.keys(RCDEX.s).filter(function (k) {
 			var l = RCDEX.s[k].l;
 			return l && (l.L.some(function (x) { return x[1] === id; }) || l.M.concat(l.T, l.E).indexOf(id) > -1);
 		});
-		$main.html("<div><h2>" + esc(m[0]) + "</h2>" + type(m[1]) + category(m[2]) + "<p>" + esc(m[6]) + "</p><p>Power: " + (m[3] || "-") +
-			"</p><p>Accuracy: " + acc(m[4]) + "</p><p>PP: " + m[5] + "</p>" + changeList(m[7]) + "</div><div><h4>Learned by</h4>" +
+		var big = function (label, v, extra) { return "<div><small><b>" + label + ':</b></small><div class="dex-big">' + v + "</div>" + (extra || "") + "</div>"; };
+		var flags = m[8].filter(function (f) { return CATS[f]; }).map(function (f) {
+			return "<p>\u2713 " + catLink(f) + (f === "contact" ? "" : " (interacts with " + abilityLinks(CATS[f][1]) + ")") + "</p>";
+		}).join("");
+		$main.html("<div><h2>" + esc(m[0]) + "</h2><p><small><b>Type:</b></small><br>" + type(m[1]) + category(m[2]) + '</p><div class="dex-figs">' +
+			big("Base power", m[3] || "\u2014") + big("Accuracy", m[4] === true ? "\u2014" : m[4] + "%") +
+			big("PP", m[5], "<small>(max: " + (m[5] > 1 ? Math.floor(m[5] * 8 / 5) : m[5]) + ")</small>") + "</div><p>" + esc(m[9]) + "</p>" + flags +
+			(m[10] ? "<p><small>In Doubles, hits all adjacent foes</small></p>" : "") + changeList(m[7]) + "</div><div><h4>Learned by</h4>" +
 			learners.map(function (k) { return item("dex", k, RCDEX.s[k]); }).join("") + "</div>");
 	}
 
@@ -105,7 +136,9 @@ $(function () {
 		var a = RCDEX.a[id];
 		if (!a) return;
 		var who = Object.keys(RCDEX.s).filter(function (k) { return RCDEX.s[k].a.map(toId).indexOf(id) > -1; });
-		$main.html("<div><h2>" + esc(a[0]) + "</h2><p>" + esc(a[1]) + "</p>" + changeList(a[2]) + "</div><div><h4>Pok\u00e9mon with this ability</h4>" +
+		$main.html("<div><h2>" + esc(a[0]) + "</h2><p>" + esc(a[1]) + "</p>" + Object.keys(CATS).filter(function (f) { return CATS[f][1].map(toId).indexOf(id) > -1; }).map(function (f) {
+			return "<p>See all " + catLink(f) + " moves</p>";
+		}).join("") + changeList(a[2]) + "</div><div><h4>Pok\u00e9mon with this ability</h4>" +
 			who.map(function (k) { return item("dex", k, RCDEX.s[k]); }).join("") + "</div>");
 	}
 
@@ -121,6 +154,9 @@ $(function () {
 		var html = "";
 		if (tab === "all" || tab === "dex") Object.keys(RCDEX.s).sort(function (a, b) { return RCDEX.s[a].num - RCDEX.s[b].num; }).forEach(function (k) {
 			if (k.indexOf(q) > -1) html += item("dex", k, RCDEX.s[k]);
+		});
+		if (tab === "move" || tab === "all") Object.keys(CATS).forEach(function (f) {
+			if ((toId(CATS[f][0]) + "moves").indexOf(q) > -1 && (tab === "move" || q)) html += '<div class="dex-item" data-cat="' + f + '"><span>' + CATS[f][0] + " moves</span><small>Category</small></div>";
 		});
 		if (tab === "all" || tab === "move") Object.keys(RCDEX.m).sort().forEach(function (k) {
 			if (k.indexOf(q) > -1) html += item("move", k, RCDEX.m[k]);
@@ -177,6 +213,7 @@ $(function () {
 		});
 		$view.on("click", "[data-dex]", function () { render($(this).attr("data-dex")); });
 		$view.on("click", "[data-abil]", function () { renderAbility($(this).attr("data-abil")); });
+		$view.on("click", "[data-cat]", function () { renderCategory($(this).attr("data-cat")); });
 		$view.on("click", "[data-move]", function () { renderMove($(this).attr("data-move")); });
 		$(document).on("keydown", function (e) { if (e.key === "Escape") close(); });
 		filter();
