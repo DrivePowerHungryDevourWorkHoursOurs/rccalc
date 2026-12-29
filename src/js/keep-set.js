@@ -24,6 +24,7 @@ $(function () {
 	var $view, $main, $list, $status, tab = "all";
 	var redraw = null; // repaints the page on screen after new data arrives
 	var rows = [], shown = 0; // search results, added to the list a batch at a time
+	var past = [], here = ""; // pages visited before this one, and which page this is
 	var syncedAt = 0, syncing = false, syncStatus = "", problems = [];
 	var SPRITES = "https://play.pokemonshowdown.com/sprites/";
 	// Showdown-style ids: lowercase letters and digits only, accents removed
@@ -33,7 +34,7 @@ $(function () {
 	$("<style>").text(
 		".dex-view{position:fixed;top:0;left:0;right:0;bottom:0;z-index:10000;display:flex;flex-direction:column;padding:10px;box-sizing:border-box;font-size:14px}" +
 		".dex-body{flex:1;min-height:0;display:flex;gap:10px}.dex-body>div{border:1px solid #777;border-radius:8px;padding:8px;box-sizing:border-box;min-height:0}" +
-		".dex-side{width:290px;flex:none;display:flex;flex-direction:column;gap:6px}.dex-tabs{display:flex;flex-wrap:wrap;gap:4px}.dex-view .dex-tabs .btn{flex:1 1 40%;margin:0;border-radius:5px;white-space:nowrap}.dex-view .dex-back{width:auto;white-space:nowrap;margin:0}" +
+		".dex-side{width:290px;flex:none;display:flex;flex-direction:column;gap:6px}.dex-tabs{display:flex;flex-wrap:wrap;gap:4px}.dex-view .dex-tabs .btn{flex:1 1 40%;margin:0;border-radius:5px;white-space:nowrap}.dex-view .dex-back,.dex-view .dex-nav{width:auto;white-space:nowrap;margin:0}" +
 		".dex-tabs .dex-on{outline:2px solid #5897fb;outline-offset:-2px}.dex-list{flex:1;overflow:auto}" +
 		".dex-item{display:flex;align-items:center;gap:6px;border:1px solid #777;border-radius:5px;padding:2px 6px;margin-bottom:3px;min-height:32px;cursor:pointer}" +
 		".dex-item span{flex:1}.dex-item:hover{background:rgba(128,128,128,.25);transform:translateX(3px)}" +
@@ -51,7 +52,10 @@ $(function () {
 		".dex-view h2{margin:0 0 6px}.dex-view h4{text-align:center;margin:8px 0 4px}.dex-view p{margin:8px 0}" +
 		".dex-view table{width:100%;border-collapse:collapse}.dex-view td{border:1px solid #777;padding:4px 6px}" +
 		".dex-view a{cursor:pointer}.dex-view .dex-stat td{border:0;padding:1px 5px;text-align:right}.dex-view .dex-stat .dex-barcell{width:65%;text-align:left}.dex-fill{height:11px;border-radius:2px;border:1px solid rgba(0,0,0,.35)}" +
-		".dex-figs{display:flex;gap:36px}.dex-big{font-size:28px}.dex-view .dex-movelist td{border:0;border-bottom:1px solid #555}.dex-view .dex-movelist .dex-num{text-align:center}" +
+		".dex-figs{display:flex;gap:36px}.dex-big{font-size:28px}" +
+		".dex-item.dex-mv,.dex-head{display:flex;align-items:center;gap:6px;padding:2px 6px;contain-intrinsic-size:auto 32px}.dex-mv span,.dex-head span{flex:1;min-width:0}" +
+		".dex-mv>small,.dex-head>small{flex:none;width:34px;text-align:right}.dex-mv>.dex-lv,.dex-head>.dex-lv{width:40px;text-align:left}.dex-mv img{flex:none;width:32px}.dex-head{font-size:11px;opacity:.65;border:1px solid transparent}.dex-head i{width:70px;flex:none}" +
+		".dex-noted span small{display:block;opacity:.7}.dex-view .dex-nav{margin:0 0 0 6px}" +
 		".dex-evo{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0}.dex-evo img{width:40px;height:40px;object-fit:contain;vertical-align:middle}.dex-view .dex-evo a{text-decoration:underline}" +
 		"@media(max-width:800px){.dex-body,.dex-main{flex-direction:column;overflow:auto}.dex-side{width:auto;height:45vh}.dex-body>div,.dex-main>div{flex:none}}"
 	).appendTo("head");
@@ -118,13 +122,24 @@ $(function () {
 		return '<p><b>Formes:</b></p><div class="dex-evo">' + ids.map(function (k) { return chip(RCDEX.s[k].n, p); }).join("") + "</div>";
 	}
 
+	// A move as a row, in the same style as the Pokémon lists. level is null outside level-up lists.
+	function moveRow(id, level, note) {
+		var m = RCDEX.m[id];
+		return '<div class="dex-item dex-mv' + (note ? " dex-noted" : "") + '" data-move="' + id + '">' +
+			(level === null ? "" : '<small class="dex-lv">' + (level ? "Lv. " + level : "Evo") + "</small>") +
+			"<span>" + esc(m[0]) + (note ? "<small>" + esc(note) + "</small>" : "") + "</span>" +
+			"<small>" + (m[3] || "\u2014") + "</small><small>" + (m[4] === true ? "\u2014" : m[4] + "%") + "</small><small>" + m[5] + "</small>" +
+			type(m[1]) + category(m[2]) + "</div>";
+	}
+	function moveHead(level) {
+		return '<div class="dex-head">' + (level ? '<small class="dex-lv"></small>' : "") +
+			"<span>Move</span><small>Pow</small><small>Acc</small><small>PP</small><i></i></div>";
+	}
+
 	function table(title, rows) {
 		if (!rows.length) return "";
-		return "<h4>" + esc(title) + "</h4><table>" + rows.map(function (r) {
-			var m = RCDEX.m[r[1]];
-			return "<tr>" + (r[0] === null ? "" : "<td>" + (r[0] ? "Lv. " + r[0] : "Evo") + "</td>") + '<td><a data-move="' + r[1] + '">' + esc(m[0]) + "</a></td><td>" + type(m[1]) +
-				"</td><td>" + category(m[2]) + "</td><td>" + (m[3] || "-") + "</td><td>" + acc(m[4]) + "</td><td>" + m[5] + " PP</td></tr>";
-		}).join("") + "</table>";
+		var level = rows[0][0] !== null;
+		return "<h4>" + esc(title) + "</h4>" + moveHead(level) + rows.map(function (r) { return moveRow(r[1], r[0]); }).join("");
 	}
 
 	// Move categories (flag: [name, abilities that interact with it])
@@ -142,17 +157,13 @@ $(function () {
 
 	function renderCategory(f) {
 		var ids = Object.keys(RCDEX.m).filter(function (k) { return RCDEX.m[k][8].indexOf(f) > -1; }).sort();
-		var stat = function (label, v) { return '<td class="dex-num"><small>' + label + "</small><br>" + v + "</td>"; };
-		$main.html("<div><h2>" + CATS[f][0] + " moves</h2><p>Abilities: " + abilityLinks(CATS[f][1]) + '</p><table class="dex-movelist">' + ids.map(function (k) {
-			var m = RCDEX.m[k];
-			return '<tr><td><a data-move="' + k + '">' + esc(m[0]) + '</a></td><td style="white-space:nowrap">' + type(m[1]) + category(m[2]) + "</td>" +
-				stat("Power", m[3] || "\u2014") + stat("Accuracy", m[4] === true ? "\u2014" : m[4] + "%") + stat("PP", m[5]) + "<td><small>" + esc(m[6]) + "</small></td></tr>";
-		}).join("") + "</table></div>");
-		$view.scrollTop(0);
+		$main.html("<div><h2>" + CATS[f][0] + " moves</h2><p>Abilities: " + abilityLinks(CATS[f][1]) + "</p>" + moveHead(false) +
+			ids.map(function (k) { return moveRow(k, null, RCDEX.m[k][6]); }).join("") + "</div>");
 	}
 
 	function renderMove(id) {
 		var m = RCDEX.m[id];
+		if (!m) { $main.html("<div><p>That move is no longer in the dex.</p></div>"); return; }
 		var learners = Object.keys(RCDEX.s).filter(function (k) {
 			var l = RCDEX.s[k].l;
 			return l && (l.L.some(function (x) { return x[1] === id; }) || l.M.concat(l.T, l.E).indexOf(id) > -1);
@@ -267,16 +278,46 @@ $(function () {
 		}[syncStatus] || "").attr("title", problems.join("\n"));
 	}
 
+	function scrolls() {
+		return {
+			body: $view.find(".dex-body").scrollTop(),
+			columns: $main.children().map(function () { return this.scrollTop; }).get()
+		};
+	}
+	function scrollBack(at) {
+		$main.children().each(function (i) { this.scrollTop = at.columns[i] || 0; });
+		$view.find(".dex-body").scrollTop(at.body);
+	}
+
+	// Open a page, remembering the one being left so Back can return to it
+	function go(key, draw) {
+		if (key === here) return;
+		if (here) past.push({key: here, draw: redraw, at: scrolls()});
+		if (past.length > 50) past.shift();
+		here = key;
+		show(draw);
+		$view.find(".dex-body").scrollTop(0);
+		$view.find(".dex-nav").prop("disabled", !past.length);
+	}
+
+	function back() {
+		var page = past.pop();
+		if (!page) return;
+		here = page.key;
+		show(page.draw);
+		scrollBack(page.at);
+		$view.find(".dex-nav").prop("disabled", !past.length);
+	}
+
 	function repaint(data) {
 		window.RCDEX = data;
-		var had = shown, listTop = $list.scrollTop(), viewTop = $view.find(".dex-body").scrollTop();
-		var tops = $main.children().map(function () { return this.scrollTop; }).get();
+		var had = shown, listTop = $list.scrollTop();
+		var at = scrolls();
 		filter();
 		if (had > shown) more(had - shown);
 		$list.scrollTop(listTop);
 		if (redraw) show(redraw, false);
-		$main.children().each(function (i) { this.scrollTop = tops[i] || 0; });
-		$view.find(".dex-body").scrollTop(viewTop);
+		scrollBack(at);
 	}
 
 	// Fetch the latest dex data in the background (at most every 10 minutes)
@@ -312,7 +353,7 @@ $(function () {
 	}
 
 	function build() {
-		$view = $('<div class="dex-view"><div style="margin-bottom:8px"><button type="button" class="btn dex-back">Calculator</button><span class="dex-status" role="status"></span></div>' +
+		$view = $('<div class="dex-view"><div style="margin-bottom:8px"><button type="button" class="btn dex-back">Calculator</button><button type="button" class="btn dex-nav" disabled>\u2190 Back</button><span class="dex-status" role="status"></span></div>' +
 			'<div class="dex-body"><div class="dex-side"><div class="dex-tabs"><button type="button" class="btn dex-on" data-tab="all">All</button>' +
 			'<button type="button" class="btn" data-tab="dex">Pokémon</button><button type="button" class="btn" data-tab="move">Moves</button><button type="button" class="btn" data-tab="abil">Abilities</button></div>' +
 			'<input class="dex-search" placeholder="Search..."><div class="dex-list"></div></div><div class="dex-main"></div></div></div>').appendTo("body");
@@ -320,6 +361,7 @@ $(function () {
 		$list = $view.find(".dex-list");
 		$status = $view.find(".dex-status");
 		$view.find(".dex-back").on("click", close);
+		$view.find(".dex-nav").on("click", back);
 		var typing;
 		$view.find(".dex-search").on("input", function () {
 			clearTimeout(typing);
@@ -337,7 +379,7 @@ $(function () {
 		function open(attr, draw) {
 			$view.on("click", "[" + attr + "]", function () {
 				var id = $(this).attr(attr);
-				show(function () { draw(id); });
+				go(attr + ":" + id, function () { draw(id); });
 			});
 		}
 		open("data-dex", render);
@@ -358,13 +400,15 @@ $(function () {
 		if (!$view) build();
 		// match the current light / dark theme
 		var bg = $("body").css("background-color");
-		$view.css({background: /rgba\(.*, 0\)|transparent/.test(bg) ? "rgba(255, 255, 255, 0.97)" : bg.replace(/^rgb\((.*)\)$/, "rgba($1, 0.97)"), color: $("body").css("color")}).css("display", "flex");
+		$view.css({background: /rgba\(.*, 0\)|transparent/.test(bg) ? "#fff" : bg.replace(/^rgb\((.*)\)$/, "rgb($1)"), color: $("body").css("color")}).css("display", "flex");
 		$("body").css("overflow", "hidden");
 		// The Pokédex has no Gigantamax pages, and one shared Meowstic Mega
 		if (/-Gmax$/.test(species)) { species = species.replace(/-Gmax$/, ""); sprite = ""; }
 		if (/^Meowstic-[MF]-Mega$/.test(species)) species = "Meowstic-Mega";
 		var id = toId(species === "Aegislash-Both" ? "Aegislash" : species);
-		show(function () { render(id, sprite); });
+		past = []; // a fresh visit from the calculator
+		here = "";
+		go("data-dex:" + id, function () { render(id, sprite); });
 		sync();
 	}
 
