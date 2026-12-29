@@ -7,9 +7,9 @@
     <title>Pok&eacute;mon Damage Calculator</title>
     <link rel="icon" type="image/x-icon" href="./img/favicon.png">
     <link type="text/css" rel="stylesheet" href="./js/vendor/select2/select2.css" />
-    <link type="text/css" rel="stylesheet" href="./css/main.css?2c5c439b" />
+    <link type="text/css" rel="stylesheet" href="./css/main.css?" />
     <link type="text/css" rel="stylesheet" href="./css/vendor/bootstrap.css" />
-    <link type="text/css" rel="stylesheet" href="./css/dark-theme.css?c25b750c" id="dark-theme-styles">
+    <link type="text/css" rel="stylesheet" href="./css/dark-theme.css?" id="dark-theme-styles">
     <!-- Global site tag (gtag.js) - Google Analytics -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=UA-26211653-3"></script>
     <script>
@@ -39,12 +39,7 @@
 
 <header>
     <div class="nav-wrapper"><ul class="nav">
-        <li><a class="button nav-first" href="//pokemonshowdown.com/"><img src="./img/pokemonshowdownbeta.png" srcset="./img/pokemonshowdownbeta.png 1x, ./img/pokemonshowdownbeta@2x.png 2x" alt="Pok&eacute;mon Showdown" width="146" height="44" /> Home</a></li>
-        <li><a class="button" href="//pokemonshowdown.com/dex/">Pok&eacute;dex</a></li>
-        <li><a class="button" href="//replay.pokemonshowdown.com/">Replay</a></li>
-        <li><a class="button purplebutton" href="//smogon.com/dex/" target="_blank">Strategy</a></li>
-        <li><a class="button nav-last purplebutton" href="//smogon.com/forums/" target="_blank">Forum</a></li>
-        <li><a class="button greenbutton nav-first nav-last" href="//play.pokemonshowdown.com/">Play</a></li>
+        <li><a class="button nav-first nav-last" href="//pokemonshowdown.com/"><img src="./img/pokemonshowdownbeta.png" srcset="./img/pokemonshowdownbeta.png 1x, ./img/pokemonshowdownbeta@2x.png 2x" alt="Pok&eacute;mon Showdown" width="146" height="44" /> Home</a></li>
     </ul></div>
 </header>
 
@@ -52,7 +47,7 @@
 <div class="wrapper">
 
     <span class="title-text main-title-text">Pok&eacute;mon Damage Calculator</span>
-    <div aria-label="Settings" role="region">
+    <div aria-label="Settings" role="region" style="display:none">
         <span class="genSelection" aria-labelledby="selectGenInstruction" role="radiogroup" title="Select the generation.">
             <span class="visually-hidden" id="selectGenInstruction">Select the generation.</span>
             <input class="gen visually-hidden" type="radio" name="gen" value="1" id="gen1" /><label class="btn btn-small btn-left" for="gen1">RBY</label>
@@ -157,7 +152,6 @@
                     <label>Type</label>
                     <select aria-label="type1" class="type1 terrain-trigger calc-trigger"></select>
                     <select aria-label="type2" class="type2 terrain-trigger calc-trigger"></select>
-                    <small class="right">(<a class="analysis links-lighten" target="_blank" href="">Smogon&nbsp;analysis</a>)</small>
                 </div>
                 <div class="gen-specific g9">
                     <label>Tera Type</label>
@@ -517,7 +511,7 @@
                         <option value="Burned">Burned</option>
                         <option value="Paralyzed">Paralyzed</option>
                         <option value="Asleep">Asleep</option>
-                        <option value="Frozen">Frozen</option>
+                        <option value="Frostbite">Frostbite</option>
                     </select>
                     <select aria-label="Toxic counter" class="toxic-counter calc-trigger hide">
                         <option value="1">1/16</option>
@@ -1118,6 +1112,9 @@
                 </table>
             </fieldset>
         </div>
+
+
+        
         <div aria-label="Import team" role="region">
             <fieldset class="poke-import">
                 <legend align="center">Import / Export</legend>
@@ -1144,7 +1141,6 @@
                     <label>Type</label>
                     <select aria-label="Type 1" class="type1 terrain-trigger calc-trigger"></select>
                     <select aria-label="Type 2" class="type2 terrain-trigger calc-trigger"></select>
-                    <small class="right">(<a class="analysis links-lighten" target="_blank" href="">Smogon&nbsp;analysis</a>)</small>
                 </div>
                 <div class="gen-specific g9">
                     <label>Tera Type</label>
@@ -1500,7 +1496,7 @@
                         <option value="Burned">Burned</option>
                         <option value="Paralyzed">Paralyzed</option>
                         <option value="Asleep">Asleep</option>
-                        <option value="Frozen">Frozen</option>
+                        <option value="Frostbite">Frostbite</option>
                     </select>
                     <select aria-label="Toxic counter" class="toxic-counter calc-trigger hide">
                         <option value="1">1/16</option>
@@ -1707,47 +1703,54 @@
         var calc = exports = {};
         function require() { return exports };
     </script>
-    <script type="text/javascript" src="./calc/util.js?97b10483"></script>
-    <script type="text/javascript" src="./calc/stats.js?1265fcd3"></script>
-    <script type="text/javascript" src="./calc/data/species.js?6aa0c3e8"></script>
+    <script type="text/javascript" src="./calc/util.js?"></script>
+    <script type="text/javascript" src="./calc/stats.js?"></script>
+    <script type="text/javascript" src="./calc/data/species.js?"></script>
     <script type="text/javascript" src="./js/data/sets/champions.js"></script>
-    <script type="text/javascript" src="./js/data/sets/gen9.js?7dff42cb"></script>
-    <script type="text/javascript" src="./js/data/sets/gen8.js?824f481f"></script>
-    <script type="text/javascript" src="./js/data/sets/gen7.js?d3a89d90"></script>
-    <script type="text/javascript" src="./js/data/sets/gen6.js?59fc8d53"></script>
-    <script type="text/javascript" src="./js/data/sets/gen5.js?33f2cb94"></script>
-    <script type="text/javascript" src="./js/data/sets/gen4.js?cdd4a665"></script>
-    <script type="text/javascript" src="./js/data/sets/gen3.js?6c075ca7"></script>
-    <script type="text/javascript" src="./js/data/sets/gen2.js?fb21dd11"></script>
-    <script type="text/javascript" src="./js/data/sets/gen1.js?557bec8a"></script>
-    <script type="text/javascript" src="./calc/data/types.js?5fdadf66"></script>
-    <script type="text/javascript" src="./calc/data/natures.js?04f00dc5"></script>
-    <script type="text/javascript" src="./calc/data/abilities.js?f81f718f"></script>
-    <script type="text/javascript" src="./calc/data/moves.js?26095fed"></script>
-    <script type="text/javascript" src="./calc/data/items.js?7612e69b"></script>
-    <script type="text/javascript" src="./calc/data/index.js?083d2bc9"></script>
-    <script type="text/javascript" src="./calc/move.js?59dd1a52"></script>
-    <script type="text/javascript" src="./calc/pokemon.js?ca1c6ae4"></script>
-    <script type="text/javascript" src="./calc/field.js?8ffcf012"></script>
-    <script type="text/javascript" src="./calc/items.js?75cd62a0"></script>
-    <script type="text/javascript" src="./calc/mechanics/util.js?5f678e55"></script>
-    <script type="text/javascript" src="./calc/mechanics/gen789.js?d0e8365f"></script>
-    <script type="text/javascript" src="./calc/mechanics/gen56.js?2bd8f659"></script>
-    <script type="text/javascript" src="./calc/mechanics/gen4.js?96df2f11"></script>
-    <script type="text/javascript" src="./calc/mechanics/gen3.js?5b22a800"></script>
-    <script type="text/javascript" src="./calc/mechanics/gen12.js?0e7f5a2e"></script>
-    <script type="text/javascript" src="./calc/calc.js?9f38b7df"></script>
-    <script type="text/javascript" src="./calc/desc.js?cd120c8d"></script>
-    <script type="text/javascript" src="./calc/result.js?0e97d450"></script>
-    <script type="text/javascript" src="./calc/adaptable.js?afeb3759"></script>
-    <script type="text/javascript" src="./calc/index.js?2377cbc8"></script>
-    <script type="text/javascript" src="./js/shared_controls.js?e7f14798"></script>
-    <script type="text/javascript" src="./js/index_randoms_controls.js?68e5a75f"></script>
-    <script type="text/javascript" src="./js/moveset_import.js?310796e3"></script>
+    <script type="text/javascript" src="./js/data/sets/gen9.js?"></script>
+    <script type="text/javascript" src="./js/trainers.js"></script>
+    <script type="text/javascript" src="./js/data/sets/gen8.js?"></script>
+    <script type="text/javascript" src="./js/data/sets/gen7.js?"></script>
+    <script type="text/javascript" src="./js/data/sets/gen6.js?"></script>
+    <script type="text/javascript" src="./js/data/sets/gen5.js?"></script>
+    <script type="text/javascript" src="./js/data/sets/gen4.js?"></script>
+    <script type="text/javascript" src="./js/data/sets/gen3.js?"></script>
+    <script type="text/javascript" src="./js/data/sets/gen2.js?"></script>
+    <script type="text/javascript" src="./js/data/sets/gen1.js?"></script>
+    <script type="text/javascript" src="./calc/data/types.js?"></script>
+    <script type="text/javascript" src="./calc/data/natures.js?"></script>
+    <script type="text/javascript" src="./calc/data/abilities.js?"></script>
+    <script type="text/javascript" src="./calc/data/moves.js?"></script>
+    <script type="text/javascript" src="./calc/data/items.js?"></script>
+    <script type="text/javascript" src="./calc/data/index.js?"></script>
+    <script type="text/javascript" src="./calc/move.js?"></script>
+    <script type="text/javascript" src="./calc/pokemon.js?"></script>
+    <script type="text/javascript" src="./calc/field.js?"></script>
+    <script type="text/javascript" src="./calc/items.js?"></script>
+    <script type="text/javascript" src="./calc/mechanics/util.js?"></script>
+    <script type="text/javascript" src="./calc/mechanics/gen789.js?"></script>
+    <script type="text/javascript" src="./calc/mechanics/gen56.js?"></script>
+    <script type="text/javascript" src="./calc/mechanics/gen4.js?"></script>
+    <script type="text/javascript" src="./calc/mechanics/gen3.js?"></script>
+    <script type="text/javascript" src="./calc/mechanics/gen12.js?"></script>
+    <script type="text/javascript" src="./calc/calc.js?"></script>
+    <script type="text/javascript" src="./calc/desc.js?"></script>
+    <script type="text/javascript" src="./calc/result.js?"></script>
+    <script type="text/javascript" src="./calc/adaptable.js?"></script>
+    <script type="text/javascript" src="./calc/index.js?"></script>
+    <script src="./js/rc_overrides.js"></script>
+    <script type="text/javascript" src="./js/shared_controls.js?"></script>
+    <script type="text/javascript" src="./js/index_randoms_controls.js?"></script>
+    <script type="text/javascript" src="./js/moveset_import.js?"></script>
+    <script type="text/javascript" src="./js/trainer-party.js"></script>
+    <script type="text/javascript" src="./js/field-notes.js"></script>
+    <script type="text/javascript" src="./js/item-bag.js"></script>
+    <script type="text/javascript" src="./js/keep-set.js"></script>
+    <script type="text/javascript" src="./js/ability-cycle.js"></script>
 </div>
 <!-- END WRAPPER -->
 
-<div class="credits">Created by Honko; maintained by Austin, Kris, <a href="https://github.com/smogon/damage-calc/contributors" class="links-lighten" target="_blank">and others</a>.
+<div class="credits">Created by labubu phonk; maintained by Austin, Kris, <a href="https://github.com/smogon/damage-calc/contributors" class="links-lighten" target="_blank">and others</a>.
     <ul><li><a href="https://www.smogon.com/forums/threads/pok%C3%A9mon-showdown-damage-calculator.3593546/" class="links-lighten" target="_blank">Bug Reports</a></li>
     <li><a href="https://github.com/smogon/damage-calc" class="links-lighten" target="_blank">GitHub repository</a></li></ul>
 
@@ -1756,7 +1759,7 @@
         <option value="false">Light theme</option>
         <option value="true">Dark theme</option>
     </select>
-    <script type="text/javascript" src="./js/dark-theme-toggle.js?9034c9bd"></script>
+    <script type="text/javascript" src="./js/dark-theme-toggle.js?"></script>
 </div>
 
 </body>

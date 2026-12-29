@@ -1,8 +1,29 @@
 // keep-set.js - "Pokédex" button for each side (#p1, #p2), with a built-in Pokédex view.
-// Data is in js/data/rcdex.js, loaded on first use. Load AFTER jQuery and shared_controls.js.
+// Data: js/data/rcdex.js (offline snapshot), then brought up to date from dex.pbblegacy.com by
+// js/dex-live.js. Both load on first use. Load AFTER jQuery and shared_controls.js, BEFORE evolution.js.
+
+// How a species evolves, e.g. "Lv 36 in Lost Islands/Grove of Dreams". Used by the Evolve tray and the
+// Pokédex. `e` is a dex entry (evoType, evoLevel, ...); `from` is the entry it evolves from.
+function rcDescribeEvo(e, from) {
+	var lv = e.evoLevel ? "Lv " + e.evoLevel : "";
+	var how = {
+		trade: "Use Link Stone", useItem: "Use " + e.evoItem, levelHold: "Level up holding " + e.evoItem,
+		levelMove: e.evoMove ? "Level up knowing " + e.evoMove : "Level up",
+		levelFriendship: "Friendship", levelExtra: "Level up", other: ""
+	}[e.evoType];
+	// Trade evolutions use the Link Stone; ones that need an item say so ("Use Link Stone while holding King's Rock")
+	if (e.evoType === "trade" && e.evoItem) how += " while holding " + e.evoItem;
+	// Location only matters when this form can't be told apart by what it evolves from. Perrserker comes from
+	// Meowth-Galar (its own species), so it needs no location; Decidueye-Hisui comes from the same Dartrix as
+	// Decidueye, so it does.
+	var where = e.evoRegion && !(from && from.baseSpecies) ? "in " + e.evoRegion : "";
+	return [how === undefined ? lv : how, e.evoCondition, where].filter(Boolean).join(" ") || lv;
+}
 
 $(function () {
-	var $view, $main, $list, tab = "all";
+	var $view, $main, $list, $status, tab = "all";
+	var redraw = null; // repaints the page on screen after new data arrives
+	var snapshot = null, syncedAt = 0, syncing = false, syncStatus = "";
 	var SPRITES = "https://play.pokemonshowdown.com/sprites/";
 	// Showdown-style ids: lowercase letters and digits only, accents removed
 	function toId(name) { return String(name || "").normalize("NFD").toLowerCase().replace(/[^a-z0-9]/g, ""); }
@@ -14,7 +35,17 @@ $(function () {
 		".dex-side{width:290px;flex:none;display:flex;flex-direction:column;gap:6px}.dex-tabs{display:flex;flex-wrap:wrap;gap:4px}.dex-view .dex-tabs .btn{flex:1 1 40%;margin:0;border-radius:5px;white-space:nowrap}.dex-view .dex-back{width:auto;white-space:nowrap;margin:0}" +
 		".dex-tabs .dex-on{outline:2px solid #5897fb;outline-offset:-2px}.dex-list{flex:1;overflow:auto}" +
 		".dex-item{display:flex;align-items:center;gap:6px;border:1px solid #777;border-radius:5px;padding:2px 6px;margin-bottom:3px;min-height:32px;cursor:pointer}" +
-		".dex-item span{flex:1}.dex-item:hover{background:rgba(128,128,128,.25)}.dex-item .dex-mon{width:32px;height:28px;object-fit:contain}" +
+		".dex-item span{flex:1}.dex-item:hover{background:rgba(128,128,128,.25);transform:translateX(3px)}" +
+		".dex-item{transition:background-color .15s,transform .15s}"+
+		".dex-view .btn{transition:background-color .15s,outline-color .15s,transform .1s}.dex-view .btn:active{transform:scale(.97)}" +
+		".dex-status{margin-left:10px;opacity:.7;font-size:12px}" +
+		"@keyframes dex-fade{from{opacity:0}}@keyframes dex-rise{from{opacity:0;transform:translateY(8px)}}@keyframes dex-grow{from{transform:scaleX(0)}}@keyframes dex-pop{from{opacity:0;transform:scale(.9)}}" +
+		".dex-view{animation:dex-fade .18s ease-out}.dex-main>div{animation:dex-rise .25s ease-out both}.dex-main>div+div{animation-delay:.05s}" +
+		".dex-fill{transform-origin:left;animation:dex-grow .5s cubic-bezier(.2,.7,.3,1) both}.dex-art{animation:dex-pop .3s ease-out .08s both}" +
+		".dex-evo img{transition:transform .15s}.dex-evo span:hover img{transform:translateY(-3px)}" +
+		".dex-still>div,.dex-still .dex-fill,.dex-still .dex-art{animation:none}" +
+		"@media(prefers-reduced-motion:reduce){.dex-view,.dex-view *{animation:none!important;transition:none!important}}" +
+		".dex-item .dex-mon{width:32px;height:28px;object-fit:contain}" +
 		".dex-main{flex:1;display:flex;gap:16px}.dex-main>div{flex:1;min-width:0;overflow:auto}" +
 		".dex-view h2{margin:0 0 6px}.dex-view h4{text-align:center;margin:8px 0 4px}.dex-view p{margin:8px 0}" +
 		".dex-view table{width:100%;border-collapse:collapse}.dex-view td{border:1px solid #777;padding:4px 6px}" +
@@ -63,12 +94,20 @@ $(function () {
 			return "<div>" + names.map(function (n) { return "<div>" + chip(n, current) + "</div>"; }).join("") + "</div>";
 		}).join("<span>\u2192</span>") + "</div>";
 		if (current.pre) {
-			var how = current.lv ? "level " + current.lv : current.item || "";
-			if (current.et) how = [current.et, current.item, current.cond].filter(Boolean).join(" ");
-			else if (current.cond) how += " " + current.cond;
+			var pre = RCDEX.s[toId(current.pre)];
+			var how = rcDescribeEvo({evoType: current.et, evoLevel: current.lv, evoItem: current.item, evoCondition: current.cond,
+				evoMove: current.mv, evoRegion: current.rg}, pre && {baseSpecies: pre.base});
 			html += "<div>Evolves from " + esc(current.pre) + (how ? " (" + esc(how) + ")" : "") + "</div>";
 		}
-		return html;
+		return html + megaLine(current);
+	}
+
+	// "Mega evolves from ..." on a Mega's page. Meowstic's Mega is reached from either gender.
+	function megaLine(p) {
+		if (!p.base || !/-(Mega|Primal)/.test(p.n)) return "";
+		var from = p.n === "Meowstic-Mega" ? ["Meowstic", "Meowstic-F"] : [p.from || p.base];
+		var how = p.req ? " (" + esc(p.req) + ")" : "";
+		return "<div>" + (/-Primal/.test(p.n) ? "Reverts" : "Mega evolves") + " from " + from.map(esc).join(" or ") + how + "</div>";
 	}
 
 	function forms(p) {
@@ -178,8 +217,8 @@ $(function () {
 		if (!p) { $main.html("<div><p>No Pokédex entry found. Try the search box.</p></div>"); return; }
 		sprite = sprite || spriteUrl(p);
 		var root = p, i;
+		if (p.base && !p.pre) root = RCDEX.s[toId(p.from || p.base)] || p; // a form: show its base's whole line
 		for (i = 0; i < 3 && root.pre && RCDEX.s[toId(root.pre)]; i++) root = RCDEX.s[toId(root.pre)];
-		if (p.base && root === p) root = RCDEX.s[toId(p.base)] || p;
 
 		var gender = typeof p.g === "string" ? {M: "Male only", F: "Female only", N: "Genderless"}[p.g] :
 			(p.g ? p.g.M * 100 + "% male, " + p.g.F * 100 + "% female" : "50% male, 50% female");
@@ -192,7 +231,7 @@ $(function () {
 		if (pre && pre.l) moves += table("Level-up (" + pre.n + ")", pre.l.L);
 		moves += table("TM / HM", plain(learn.M.slice().sort())) + table("Tutor", plain(learn.T)) + table("Egg", plain(learn.E));
 
-		$main.html("<div>" + (sprite ? '<img alt="" style="float:right;max-width:120px" src="' + esc(sprite) + '">' : "") +
+		$main.html("<div>" + (sprite ? '<img class="dex-art" alt="" style="float:right;max-width:120px" src="' + esc(sprite) + '">' : "") +
 			"<h2>" + esc(p.n) + " <small>#" + p.num + "</small></h2>" + p.t.map(type).join("") +
 			"<p>Abilities: " + p.a.map(function (n) { return '<a data-abil="' + toId(n) + '">' + esc(n) + "</a>"; }).join(", ") + "</p><p>Gender: " + gender + "</p><p>Weight: " + p.w + " kg</p>" +
 			'<p>Base stats:</p><table class="dex-stat"><tbody class="dex-stats">' + statRows(p) + "</tbody></table>" +
@@ -202,13 +241,56 @@ $(function () {
 
 	function close() { $view.hide(); $("body").css("overflow", ""); }
 
+	// Show a page, remembering how to draw it again. animate is false for silent data refreshes.
+	function show(draw, animate) {
+		redraw = draw;
+		$main.toggleClass("dex-still", animate === false);
+		draw();
+	}
+
+	function setStatus() {
+		$status.text(syncing ? "Checking dex.pbblegacy.com\u2026" : {
+			live: "Up to date with dex.pbblegacy.com",
+			partial: "Partly updated: some dex files didn't load",
+			offline: "Couldn't reach dex.pbblegacy.com, showing the saved copy"
+		}[syncStatus] || "");
+	}
+
+	// Fetch the latest dex data (at most every 10 minutes) and repaint without losing the reader's place
+	function sync() {
+		if (syncing || (syncStatus === "live" && Date.now() - syncedAt < 600000)) return;
+		syncing = true;
+		setStatus();
+		function failed() { syncing = false; syncStatus = "offline"; setStatus(); }
+		function run() {
+			window.rcDexSync(snapshot, function (data, status) {
+				syncing = false;
+				syncStatus = status;
+				syncedAt = Date.now();
+				setStatus();
+				if (status === "offline") return;
+				window.RCDEX = data;
+				var listTop = $list.scrollTop(), viewTop = $view.find(".dex-body").scrollTop();
+				var tops = $main.children().map(function () { return this.scrollTop; }).get();
+				filter();
+				$list.scrollTop(listTop);
+				if (redraw) show(redraw, false);
+				$main.children().each(function (i) { this.scrollTop = tops[i] || 0; });
+				$view.find(".dex-body").scrollTop(viewTop);
+			});
+		}
+		if (window.rcDexSync) run();
+		else $.ajax({url: "./js/dex-live.js", dataType: "script", cache: true}).done(run).fail(failed);
+	}
+
 	function build() {
-		$view = $('<div class="dex-view"><div style="margin-bottom:8px"><button type="button" class="btn dex-back">Calculator</button></div>' +
+		$view = $('<div class="dex-view"><div style="margin-bottom:8px"><button type="button" class="btn dex-back">Calculator</button><span class="dex-status" role="status"></span></div>' +
 			'<div class="dex-body"><div class="dex-side"><div class="dex-tabs"><button type="button" class="btn dex-on" data-tab="all">All</button>' +
 			'<button type="button" class="btn" data-tab="dex">Pokémon</button><button type="button" class="btn" data-tab="move">Moves</button><button type="button" class="btn" data-tab="abil">Abilities</button></div>' +
 			'<input class="dex-search" placeholder="Search..."><div class="dex-list"></div></div><div class="dex-main"></div></div></div>').appendTo("body");
 		$main = $view.find(".dex-main");
 		$list = $view.find(".dex-list");
+		$status = $view.find(".dex-status");
 		$view.find(".dex-back").on("click", close);
 		$view.find(".dex-search").on("input", filter);
 		$view.find("[data-tab]").on("click", function () {
@@ -217,10 +299,16 @@ $(function () {
 			$(this).addClass("dex-on");
 			filter();
 		});
-		$view.on("click", "[data-dex]", function () { render($(this).attr("data-dex")); });
-		$view.on("click", "[data-abil]", function () { renderAbility($(this).attr("data-abil")); });
-		$view.on("click", "[data-cat]", function () { renderCategory($(this).attr("data-cat")); });
-		$view.on("click", "[data-move]", function () { renderMove($(this).attr("data-move")); });
+		function open(attr, draw) {
+			$view.on("click", "[" + attr + "]", function () {
+				var id = $(this).attr(attr);
+				show(function () { draw(id); });
+			});
+		}
+		open("data-dex", render);
+		open("data-abil", renderAbility);
+		open("data-cat", renderCategory);
+		open("data-move", renderMove);
 		$(document).on("keydown", function (e) { if (e.key === "Escape") close(); });
 		filter();
 	}
@@ -228,7 +316,7 @@ $(function () {
 	function open(species, sprite) {
 		if (!window.RCDEX) {
 			$.ajax({url: "./js/data/rcdex.js", dataType: "script", cache: true})
-				.done(function () { open(species, sprite); })
+				.done(function () { snapshot = window.RCDEX; open(species, sprite); })
 				.fail(function () { alert("Couldn't load js/data/rcdex.js"); });
 			return;
 		}
@@ -237,7 +325,12 @@ $(function () {
 		var bg = $("body").css("background-color");
 		$view.css({background: /rgba\(.*, 0\)|transparent/.test(bg) ? "rgba(255, 255, 255, 0.75)" : bg.replace(/^rgb\((.*)\)$/, "rgba($1, 0.75)"), color: $("body").css("color")}).css("display", "flex");
 		$("body").css("overflow", "hidden");
-		render(toId(species === "Aegislash-Both" ? "Aegislash" : species), sprite);
+		// The Pokédex has no Gigantamax pages, and one shared Meowstic Mega
+		if (/-Gmax$/.test(species)) { species = species.replace(/-Gmax$/, ""); sprite = ""; }
+		if (/^Meowstic-[MF]-Mega$/.test(species)) species = "Meowstic-Mega";
+		var id = toId(species === "Aegislash-Both" ? "Aegislash" : species);
+		show(function () { render(id, sprite); });
+		sync();
 	}
 
 	function speciesOf($info) {

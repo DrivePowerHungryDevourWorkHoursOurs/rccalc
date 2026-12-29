@@ -410,23 +410,8 @@ var EVOLUTION_ITEMS = {
 $(function () {
   var parent, parents, kids, method, builtFrom, byName = {};
 
-  // Text shown under a species in the tray, e.g. "Lv 36 in Lost Islands/Grove of Dreams"
-  function describe(e) {
-    var lv = e.evoLevel ? "Lv " + e.evoLevel : "";
-    var how = {
-      trade: "Use Link Stone", useItem: "Use " + e.evoItem, levelHold: "Level up holding " + e.evoItem,
-      levelMove: e.evoMove ? "Level up knowing " + e.evoMove : "Level up",
-      levelFriendship: "Friendship", levelExtra: "Level up", other: ""
-    }[e.evoType];
-    // Trade evolutions use the Link Stone; ones that need an item say so ("Use Link Stone while holding King's Rock")
-    if (e.evoType === "trade" && e.evoItem) how += " while holding " + e.evoItem;
-    // Location only matters when this form can't be told apart by what it evolves from. Perrserker comes from
-    // Meowth-Galar (its own species), so it needs no location; Decidueye-Hisui comes from the same Dartrix as
-    // Decidueye, so it does.
-    var from = byName[e.prevo];
-    var where = e.evoRegion && !(from && from.baseSpecies) ? "in " + e.evoRegion : "";
-    return [how === undefined ? lv : how, e.evoCondition, where].filter(Boolean).join(" ") || lv;
-  }
+  // Text shown under a species in the tray. The wording lives in keep-set.js so the Pokédex says the same.
+  function describe(e) { return rcDescribeEvo(e, byName[e.prevo]); }
 
   // parent[to] is the main pre-evolution; parents[to] lists every one (only a few things have two, like
   // Meowstic-Mega, which both Meowstic and Meowstic-F reach). Only the EVOLUTION_FAMILIES lines pass multi=true.

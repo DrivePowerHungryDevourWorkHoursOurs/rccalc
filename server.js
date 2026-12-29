@@ -28,3 +28,6 @@ app.get("/calculate",(req, res, next) => {
 })
 
 app.use(express.static('dist'))
+// your own icons live in src/img (Pokemon, Items); serve them as /img/... and /src/img/... without copying into dist
+app.use('/img', express.static('src/img'))
+app.use('/src/img', express.static('src/img'))
