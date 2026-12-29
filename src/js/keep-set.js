@@ -62,10 +62,13 @@ $(function () {
 			learners.map(function (k) { return item("dex", k, RCDEX.s[k]); }).join("") + "</div>");
 	}
 
+	function spriteUrl(x) {
+		return SPRITES + "gen5/" + toId(x.base || x.n) + (x.base ? "-" + toId(x.n.slice(x.base.length)) : "") + ".png";
+	}
+
 	function item(kind, id, x) {
 		if (kind === "move") return '<div class="dex-item" data-move="' + id + '"><span>' + esc(x[0]) + "</span>" + type(x[1]) + category(x[2]) + "</div>";
-		var sprite = toId(x.base || x.n) + (x.base ? "-" + toId(x.n.slice(x.base.length)) : "");
-		return '<div class="dex-item" data-dex="' + id + '"><img class="dex-mon" loading="lazy" alt="" src="' + SPRITES + "gen5/" + sprite + '.png">' +
+		return '<div class="dex-item" data-dex="' + id + '"><img class="dex-mon" loading="lazy" alt="" src="' + spriteUrl(x) + '">' +
 			"<span>" + esc(x.n) + "</span>" + x.t.map(type).join("") + "</div>";
 	}
 
@@ -84,6 +87,7 @@ $(function () {
 	function render(id, sprite) {
 		var p = RCDEX.s[id];
 		if (!p) { $main.html("<div><p>No Pokédex entry found. Try the search box.</p></div>"); return; }
+		sprite = sprite || spriteUrl(p);
 		var root = p, i;
 		for (i = 0; i < 3 && root.pre && RCDEX.s[toId(root.pre)]; i++) root = RCDEX.s[toId(root.pre)];
 		if (p.base && root === p) root = RCDEX.s[toId(p.base)] || p;
