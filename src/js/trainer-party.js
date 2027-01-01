@@ -254,11 +254,17 @@ $(function () {
     return l.join("\n");
   }
   function exportBoxToPokepaste() {
-    var entries = readBox();
-    if (!entries.length) { alert("The box is empty."); return; }
+    openPokepaste(readBox(), "Box", "The box is empty.");
+  }
+  // Just the Player Party, in party order
+  function exportPartyToPokepaste() {
+    openPokepaste(splitBox().party, "Party", "The party is empty.");
+  }
+  function openPokepaste(entries, title, emptyMsg) {
+    if (!entries.length) { alert(emptyMsg); return; }
     var text = entries.map(setToShowdown).join("\n\n");
     var $f = $('<form method="POST" action="https://pokepast.es/create" target="_blank"></form>').css("display", "none");
-    [["title", "Box"], ["author", ""], ["notes", ""]].forEach(function (p) {
+    [["title", title], ["author", ""], ["notes", ""]].forEach(function (p) {
       $('<input type="hidden">').attr("name", p[0]).val(p[1]).appendTo($f);
     });
     $('<textarea name="paste"></textarea>').val(text).appendTo($f);
@@ -835,7 +841,10 @@ $(function () {
       $boxPanel.empty().removeAttr("hidden");
 
       // Player Party: sits above the Box, empty until Pokémon are moved into it
-      addTitle($boxPanel, "Player Party");
+      var $partyTitle = addTitle($boxPanel, "Player Party");
+      var $partyBtn = $('<button type="button" class="tp-party-export" title="Open the Player Party as a PokePaste">Export Party</button>')
+        .on("click", exportPartyToPokepaste).appendTo($partyTitle);
+      imp($partyBtn, { width: "auto", "min-width": "0", margin: "0", flex: "none", float: "none", position: "static" });
       var $pz = $('<div class="tp-drop tp-party-zone"></div>').data("zone", "party").appendTo($boxPanel);
       imp($pz, { "min-height": "44px", padding: "3px", border: "1px dashed #777", "border-radius": "4px",
         "box-sizing": "border-box", "margin-bottom": "8px" });
