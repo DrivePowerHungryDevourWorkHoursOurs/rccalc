@@ -70,11 +70,15 @@
 		'.rc-view button.dex-item:hover{background:rgba(128,128,128,.25)}',
 		'.rc-view button.dex-item.rc-on{outline:2px solid #5897fb;outline-offset:-2px}',
 		'.rc-view button.dex-item:disabled{opacity:.4;cursor:default;transform:none}.rc-view button.dex-item:disabled span{text-decoration:line-through}',
-		'.rc-view .dex-item img.rc-type{width:32px}.rc-view .dex-item small{min-width:44px;text-align:right}',
+		'.rc-view .dex-item img.rc-type{width:32px}.rc-view .dex-item small{min-width:34px;text-align:right}',
 		'.rc-view .dex-search{color:inherit;background:transparent;border:1px solid #777;border-radius:4px;padding:3px 6px}',
-		'.rc-view .rc-art{width:96px;height:96px;object-fit:contain}.rc-view .rc-status .btn{margin:0 4px 4px 0}',
-		'.rc-view .rc-box{display:flex;flex-wrap:wrap;gap:4px}.rc-view .rc-box button{background:none;border:1px solid #777;border-radius:5px;padding:2px}',
-		'.rc-view .rc-box img{width:40px;height:36px;object-fit:contain;display:block}.rc-view .rc-lost img{filter:grayscale(1);opacity:.6}'
+		'.rc-view .rc-grid{position:relative;flex:1;min-width:0;overflow:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));grid-auto-rows:max-content;gap:10px;align-items:start}',
+		'.rc-view .rc-card{border:1px solid #777;border-radius:8px;padding:8px}.rc-view .rc-card h2{font-size:20px;margin:0 0 6px}',
+		'.rc-view .rc-pick{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-height:40px;margin-bottom:4px}.rc-view .rc-pick b{flex:1}.rc-view .rc-pick img{width:40px;height:36px;object-fit:contain}',
+		'.rc-view .rc-pick .btn{margin:0;padding:2px 7px;font-size:12px}',
+		'.rc-view .rc-rows{max-height:340px;overflow:auto;padding-right:2px}.rc-view .rc-card h4{font-size:13px}',
+		'.rc-view .dex-list,.rc-view .rc-rows{overscroll-behavior:contain}',
+		'@media(max-width:800px){.rc-view .rc-grid{flex:none}}'
 	].join(''));
 
 	var view = el('div', 'dex-view rc-view', document.body);
@@ -95,17 +99,16 @@
 		b.onclick = function () {
 			tab = id;
 			tabs.querySelectorAll('button').forEach(function (other) { other.classList.toggle('dex-on', other === b); });
-			renderList();
-			list.scrollTop = 0;
+			render();
+			list.scrollTop = grid.scrollTop = 0;
 		};
 	});
 	var search = el('input', 'dex-search', side);
 	search.placeholder = 'Search places or Pok\u00e9mon...';
 	search.setAttribute('aria-label', 'Search places or Pok\u00e9mon');
 	var list = el('div', 'dex-list', side);
-	var main = el('div', 'dex-main', body);
-	var info = el('div', '', main);
-	var tables = el('div', '', main);
+	var grid = el('div', 'rc-grid', body);
+	var pageOverflow = '';
 
 	function state_of(loc) {
 		var pick = state[loc];
@@ -121,12 +124,12 @@
 		try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
 		render();
 	}
+	// scroll only the card grid to a place
 	function go(loc) {
 		current = loc;
-		render();
-		tables.scrollTop = info.scrollTop = 0;
-		var on = list.querySelector('.rc-on');
-		if (on) on.scrollIntoView({block: 'nearest'});
+		renderList();
+		var card = grid.querySelector('[data-location="' + loc + '"]');
+		if (card) grid.scrollTop = card.offsetTop - (parseFloat(getComputedStyle(grid).paddingTop) || 0);
 	}
 
 	function shownLocations() {
@@ -155,52 +158,28 @@
 		list.scrollTop = scroll;
 	}
 
-	function renderInfo(have) {
-		var pick = state[current];
-		var index = locations.indexOf(current);
-		info.textContent = '';
-		el('h2', '', info, current);
-		el('p', '', info, 'Place ' + (index + 1) + ' of ' + locations.length);
+	function renderCard(loc, have) {
+		var pick = state[loc] || {};
+		var card = el('div', 'rc-card', grid);
+		card.setAttribute('data-location', loc);
+		el('h2', '', card, loc);
 
-		if (pick) {
-			sprite(pick.mon, info).className = 'rc-art';
-			el('p', 'dex-big', info, pick.mon);
-			var status = el('div', 'rc-status', info);
+		var head = el('div', 'rc-pick', card);
+		if (pick.mon) {
+			sprite(pick.mon, head);
+			el('b', '', head, pick.mon);
 			[['caught', 'Caught'], ['dead', 'Dead'], ['missed', 'Missed']].forEach(function (s) {
-				button_('btn' + (pick.status === s[0] ? ' btn-primary' : ''), status, s[1], function () { pick.status = s[0]; save(); })
+				button_('btn' + (pick.status === s[0] ? ' btn-primary' : ''), head, s[1], function () { pick.status = s[0]; save(); })
 					.setAttribute('aria-pressed', pick.status === s[0]);
 			});
-			button_('btn', status, 'Clear', function () { delete state[current]; save(); });
 		} else {
-			el('p', '', info, 'No encounter yet. Pick one from the list.');
+			el('span', '', head, 'No encounter yet');
 		}
 
-		var nav = el('p', 'rc-status', info);
-		button_('btn', nav, 'Previous', function () { go(locations[index - 1]); }).disabled = index === 0;
-		button_('btn', nav, 'Next', function () { go(locations[index + 1]); }).disabled = index === locations.length - 1;
-		var open = locations.slice(index + 1).concat(locations.slice(0, index)).filter(function (loc) { return !state[loc]; })[0];
-		button_('btn', nav, 'Next open place', function () { go(open); }).disabled = !open;
-
-		var used = locations.filter(function (loc) { return state[loc]; });
-		[['Your team and box', 'caught'], ['Lost', 'lost']].forEach(function (group) {
-			var here = used.filter(function (loc) { return state_of(loc) === group[1]; });
-			if (!here.length) return;
-			el('p', '', info, group[0] + ':');
-			var box = el('div', 'rc-box' + (group[1] === 'lost' ? ' rc-lost' : ''), info);
-			here.forEach(function (loc) {
-				var b = button_('', box, '', function () { go(loc); });
-				b.title = state[loc].mon + ', ' + loc;
-				sprite(state[loc].mon, b).alt = b.title;
-			});
-		});
-	}
-
-	function renderTables(have) {
-		var pick = state[current] || {};
-		tables.textContent = '';
+		var body_ = el('div', 'rc-rows', card);
 		// walking first, then fishing and surfing, then everything else
 		function kind(r) { return /HM0[18]|TM|Headbutt/.test(r.method) ? 2 : /Grass|Cave|Sand|Sewer|Wild|^Encounters/.test(r.method) ? 0 : /Rod|Surf/.test(r.method) ? 1 : 2; }
-		var rows = data.filter(function (r) { return r.location === current; }).sort(function (a, b) { return kind(a) - kind(b); });
+		var rows = data.filter(function (r) { return r.location === loc; }).sort(function (a, b) { return kind(a) - kind(b); });
 		// one heading per method and level range; repeated species have their odds added
 		var groups = {};
 		rows.forEach(function (r) {
@@ -210,13 +189,13 @@
 			if (r.rate !== null) mon.rate = Math.round(((mon.rate || 0) + r.rate) * 100) / 100;
 		});
 		Object.keys(groups).forEach(function (title) {
-			el('h4', '', tables, title);
+			el('h4', '', body_, title);
 			Object.keys(groups[title]).forEach(function (name) {
 				var mon = groups[title][name];
-				var dupe = pick.mon !== name && isDupe(have, name, current);
-				var row = button_('dex-item' + (pick.mon === name ? ' rc-on' : ''), tables, '', function () {
-					if (pick.mon === name) delete state[current];
-					else state[current] = {mon: name, status: 'caught'};
+				var dupe = pick.mon !== name && isDupe(have, name, loc);
+				var row = button_('dex-item' + (pick.mon === name ? ' rc-on' : ''), body_, '', function () {
+					if (pick.mon === name) delete state[loc];
+					else state[loc] = {mon: name, status: 'caught'};
 					save();
 				});
 				row.disabled = dupe;
@@ -236,28 +215,34 @@
 	function render() {
 		var have = owned();
 		var used = locations.filter(function (loc) { return state[loc]; }).length;
-		var scrolls = [info.scrollTop, tables.scrollTop];
+		var top_ = grid.scrollTop, inner = {};
+		grid.querySelectorAll('.rc-card').forEach(function (c) { inner[c.getAttribute('data-location')] = c.querySelector('.rc-rows').scrollTop; });
 		summary.textContent = data.length ? used + ' of ' + locations.length + ' places used, ' + Object.keys(have).length + ' families caught' : 'Encounter data did not load.';
 		renderList();
-		if (current) {
-			renderInfo(have);
-			renderTables(have);
-		}
-		info.scrollTop = scrolls[0];
-		tables.scrollTop = scrolls[1];
+		grid.textContent = '';
+		shownLocations().forEach(function (loc) { renderCard(loc, have); });
+		grid.querySelectorAll('.rc-card').forEach(function (c) { c.querySelector('.rc-rows').scrollTop = inner[c.getAttribute('data-location')] || 0; });
+		grid.scrollTop = top_;
 	}
 
 	search.oninput = function () {
-		var first = shownLocations()[0];
-		if (search.value.trim() && first) go(first);
-		else renderList();
+		render();
+		grid.scrollTop = 0;
 	};
-	close.onclick = function () { view.style.display = 'none'; };
+	function hide() {
+		if (view.style.display === 'none') return;
+		view.style.display = 'none';
+		document.documentElement.style.overflow = pageOverflow;
+	}
+	close.onclick = hide;
 	document.addEventListener('keydown', function (e) {
-		if (e.key === 'Escape') view.style.display = 'none';
+		if (e.key === 'Escape') hide();
 	});
 	button.onclick = function (e) {
 		e.preventDefault();
+		if (view.style.display !== 'none') return;
+		pageOverflow = document.documentElement.style.overflow;
+		document.documentElement.style.overflow = 'hidden';
 		view.style.display = 'flex';
 		render();
 	};
