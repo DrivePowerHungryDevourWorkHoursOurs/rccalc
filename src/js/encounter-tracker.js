@@ -3,18 +3,28 @@
 	if (!button) return;
 	var KEY = 'rcNuzlocke';
 	var data = window.RC_ENCOUNTERS || [];
-	// In-game access order, pieced together from the wiki. Edit this list to change it.
-	var ORDER = ['Mitis Town', 'Route 1', 'Cheshma Town', 'Gale Forest', 'Route 2', 'Route 3', 'Silvent City', 'Route 4',
-		'Carnation Meadow', 'Route 5', 'Old Graveyard', 'Brimber City', 'Route 6', 'Mt. Igneus', 'Route 7', 'Lagoona Lake',
-		'Route 8', 'Rosecove City', 'Route 9', 'Fortulose Manor', 'Grove of Dreams', 'Route 10', 'Cragonos Mines',
-		'Cragonos Cliffs', 'Cragonos Peak', 'Anthian City', 'Housing District', 'Anthian Sewers', 'Route 11',
-		'Desert Catacombs', 'Aredia City', 'Route 12', 'Glistening Grotto', 'Terminus Cave', "Nature's Den", 'Old Aredia',
-		'Aredia Ruins', 'Route 13', 'Chamber of the Jewel', 'Route 14', 'Route 15', 'Frostveil Catacombs', 'Dendrite Chamber',
-		'Calcite Chamber', 'Martensite Chamber', 'Route 16', 'Freezing Fissure', 'Cosmeos Valley', 'Tinbell Construction Site',
-		'Decca Beach', 'Safari Zone', 'Secret Grove', 'Cragonos Spring', 'Route 17', 'Crescent Town', 'Eclipse Base',
-		'Gene Lab', 'Route 18', 'Aborille Outpost', 'Distortion World', 'Victory Road - Sector 1',
-		'Victory Road - Dragonspiral Cliffs', 'Victory Road - Sector 2', 'Victory Road - Sector 3',
-		'Victory Road - Sector 4', 'Victory Road - Rorian Peak'];
+	var weather = window.RC_WEATHER || [];
+	// Boss splits, in play order. Edit these lists to move places around.
+	var SPLITS = [
+		['Chad Split', ['Mitis Town', 'Route 1', 'Cheshma Town', 'Route 2', 'Gale Forest', 'Route 3', 'Route 4']],
+		['Sebastian Split', ['Route 5', 'Old Graveyard', 'Route 6', 'Calcite Chamber', 'Mt. Igneus']],
+		['Quentin Split', ['Route 7', 'Lagoona Lake', 'Route 8', 'Rosecove City']],
+		['Stephen Split', ['Route 9', 'Fortulose Manor', 'Grove of Dreams', 'Route 10', 'Cragonos Mines', 'Cragonos Cliffs',
+			'Cragonos Peak', 'Bell Tower', 'Anthian City - Housing District', 'Between Dreams (Northern Lights)', 'Anthian City - Park District']],
+		['Prince Ryan Split', ['Anthian Sewers', 'Route 11', 'Aredia City', 'Old Aredia', 'Aredia Ruins']],
+		['Fissy Split', ['Carnation Meadow', 'Desert Catacombs', 'Glistening Grotto', 'Route 12', "Nature's Den", 'Route 13', 'Chamber of the Jewel', 'Route 14']],
+		['Zeek Split', ['Igneus Depths', 'Cragonos Spring', 'Route 15', 'Dendrite Chamber', 'Martensite Chamber']],
+		['Captain B Split', ['Route 16', 'Freezing Fissure', 'Cosmeos Valley', 'Tinbell Construction Site', 'Decca Beach', 'Safari Zone',
+			'Domain of Hope', 'Domain of Abundance', 'Domain of Life', 'Domain of Conflict', 'Path of Truth', 'Steam Chamber',
+			'Obsidia Island', 'Voltridia Island', 'Frigidia Island', 'Route 17', 'Crescent Town', 'Route 18', 'Aborille Outpost',
+			"Ocean's Origin", 'Terminus Cave']],
+		['Elite Four Split', ['Victory Road - Sector 1', 'Victory Road - Dragonspiral Cliffs', 'Victory Road - Sector 2',
+			'Victory Road - Sector 3', 'Victory Road - Sector 4', 'Victory Road - Rorian Peak']]
+	];
+	var ORDER = [], splitOf = {};
+	SPLITS.forEach(function (split) {
+		split[1].forEach(function (loc) { ORDER.push(loc); splitOf[loc] = split[0]; });
+	});
 	var state = {};
 	try { state = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
 
@@ -39,7 +49,10 @@
 		.filter(function (name, i, all) { return all.indexOf(name) === i; })
 		.sort(function (a, b) { return rank(a) - rank(b) || a.localeCompare(b); });
 	var familyOf = {};
-	data.forEach(function (r) { familyOf[r.name] = r.family; });
+	data.concat(weather).forEach(function (r) { familyOf[r.name] = r.family; });
+	if (state['Housing District']) state['Anthian City - Housing District'] = state['Housing District'];
+	delete state['Housing District'];
+	delete state['Forecast (weather)'];
 
 	// Update picks saved under the old "Name (Form)" style
 	var REGIONS = {Alolan: 'Alola', Galarian: 'Galar', Hisuian: 'Hisui', Paldean: 'Paldea'};
@@ -78,6 +91,9 @@
 		'.rc-view .rc-pick .btn{margin:0;padding:2px 7px;font-size:12px}',
 		'.rc-view .rc-rows{max-height:340px;overflow:auto;padding-right:2px}.rc-view .rc-card h4{font-size:13px}',
 		'.rc-view .dex-list,.rc-view .rc-rows{overscroll-behavior:contain}',
+		'.rc-view .rc-split{grid-column:1/-1;font-size:18px;font-weight:bold;border-bottom:2px solid #5897fb;padding:6px 2px 2px}',
+		'.rc-view .dex-list .rc-split{font-size:13px;margin:8px 0 4px}.rc-view .rc-title{display:flex;align-items:flex-start;gap:6px}.rc-view .rc-title h2{flex:1}.rc-view .rc-title .btn{margin:0;padding:2px 8px;font-size:12px}',
+		'.rc-view .btn[aria-pressed="true"]{outline:2px solid #5897fb;outline-offset:-2px}',
 		'@media(max-width:800px){.rc-view .rc-grid{flex:none}}'
 	].join(''));
 
@@ -108,7 +124,7 @@
 	search.setAttribute('aria-label', 'Search places or Pok\u00e9mon');
 	var list = el('div', 'dex-list', side);
 	var grid = el('div', 'rc-grid', body);
-	var pageOverflow = '';
+	var pageOverflow = '', weatherOn = {};
 
 	function state_of(loc) {
 		var pick = state[loc];
@@ -146,7 +162,9 @@
 		var scroll = list.scrollTop;
 		list.textContent = '';
 		var shown = shownLocations();
+		var lastSplit;
 		shown.forEach(function (loc) {
+			if (splitOf[loc] !== lastSplit) el('div', 'rc-split', list, lastSplit = splitOf[loc]);
 			var pick = state[loc];
 			var item = button_('dex-item' + (loc === current ? ' rc-on' : ''), list, '', function () { go(loc); });
 			if (pick) sprite(pick.mon, item).className = 'dex-mon';
@@ -162,7 +180,19 @@
 		var pick = state[loc] || {};
 		var card = el('div', 'rc-card', grid);
 		card.setAttribute('data-location', loc);
-		el('h2', '', card, loc);
+		var title_ = el('div', 'rc-title', card);
+		el('h2', '', title_, loc);
+		var here = data.filter(function (r) { return r.location === loc; });
+		var showWeather = !!weatherOn[loc];
+		// places that only have a special encounter get no weather button
+		if (here.some(function (r) { return !/^Special/.test(r.method); })) {
+			button_('btn' + (showWeather ? ' btn-primary' : ''), title_, 'Weather', function () {
+				weatherOn[loc] = !showWeather;
+				render();
+				var rows_ = grid.querySelector('[data-location="' + loc + '"] .rc-rows');
+				if (rows_) rows_.scrollTop = 0;
+			}).setAttribute('aria-pressed', showWeather);
+		}
 
 		var head = el('div', 'rc-pick', card);
 		if (pick.mon) {
@@ -179,7 +209,7 @@
 		var body_ = el('div', 'rc-rows', card);
 		// walking first, then fishing and surfing, then everything else
 		function kind(r) { return /HM0[18]|TM|Headbutt/.test(r.method) ? 2 : /Grass|Cave|Sand|Sewer|Wild|^Encounters/.test(r.method) ? 0 : /Rod|Surf/.test(r.method) ? 1 : 2; }
-		var rows = data.filter(function (r) { return r.location === loc; }).sort(function (a, b) { return kind(a) - kind(b); });
+		var rows = (showWeather ? weather.slice() : here).sort(function (a, b) { return kind(a) - kind(b); });
 		// one heading per method and level range; repeated species have their odds added
 		var groups = {};
 		rows.forEach(function (r) {
@@ -220,7 +250,11 @@
 		summary.textContent = data.length ? used + ' of ' + locations.length + ' places used, ' + Object.keys(have).length + ' families caught' : 'Encounter data did not load.';
 		renderList();
 		grid.textContent = '';
-		shownLocations().forEach(function (loc) { renderCard(loc, have); });
+		var lastSplit;
+		shownLocations().forEach(function (loc) {
+			if (splitOf[loc] !== lastSplit) el('div', 'rc-split', grid, lastSplit = splitOf[loc]);
+			renderCard(loc, have);
+		});
 		grid.querySelectorAll('.rc-card').forEach(function (c) { c.querySelector('.rc-rows').scrollTop = inner[c.getAttribute('data-location')] || 0; });
 		grid.scrollTop = top_;
 	}
